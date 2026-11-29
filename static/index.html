@@ -176,9 +176,12 @@
             <p class="card-kicker">SHORT-RANGE OUTLOOK</p>
             <h2>Next 24 hours</h2>
           </div>
-          <span id="forecast-summary" class="chip neutral">Waiting for forecast</span>
+          <div class="forecast-card-status">
+            <span id="forecast-live-state" class="live-chart-status" data-state="connecting" aria-live="polite">Connecting to live updates…</span>
+            <span id="forecast-summary" class="chip neutral">Waiting for forecast</span>
+          </div>
         </div>
-        <canvas id="forecast-chart" width="640" height="260" aria-label="Forecast AQI chart"></canvas>
+        <canvas id="forecast-chart" width="640" height="260" aria-label="Live current AQI and 24-hour forecast line chart"></canvas>
         <ul id="forecast" class="forecast"></ul>
       </article>
     </section>

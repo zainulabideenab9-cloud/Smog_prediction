@@ -225,6 +225,7 @@ function renderCurrent(current) {
   gauge.style.background = color;
   renderWeatherScene();
   renderWeatherView();
+  drawForecastChart(forecastPoints);
 }
 
 // ── 24h Forecast card ───────────────────────────────────
@@ -249,13 +250,26 @@ function renderForecast(points) {
 
 function drawForecastChart(points) {
   const canvas = document.querySelector('#forecast-chart');
-  if (!canvas || !points.length) return;
+  if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const { width, height } = canvas;
   const padding = 34;
-  const maxAqi = Math.max(300, ...points.map((p) => p.aqi));
-  const lineColor = aqiColor(Math.max(...points.map((p) => p.aqi)));
+  const liveAqi = liveCurrent?.aqi;
+  const hasLiveAqi = liveAqi !== null && liveAqi !== undefined && Number.isFinite(Number(liveAqi));
+  const chartPoints = [
+    ...(hasLiveAqi ? [{ horizon_hours: 0, aqi: Number(liveAqi), live: true }] : []),
+    ...points.filter((point) => Number.isFinite(Number(point.aqi))),
+  ];
   ctx.clearRect(0, 0, width, height);
+  if (!chartPoints.length) {
+    ctx.fillStyle = '#68736b';
+    ctx.font = '14px sans-serif';
+    ctx.fillText('Waiting for live air-quality data…', padding, height / 2);
+    return;
+  }
+
+  const maxAqi = Math.max(300, ...chartPoints.map((point) => Number(point.aqi)));
+  const lineColor = aqiColor(Math.max(...chartPoints.map((point) => Number(point.aqi))));
   ctx.strokeStyle = '#dde3da'; ctx.lineWidth = 1;
   [100, 200, 300].forEach((aqi) => {
     const y = height - padding - (aqi / maxAqi) * (height - padding * 2);
@@ -264,20 +278,34 @@ function drawForecastChart(points) {
   });
   ctx.strokeStyle = lineColor; ctx.lineWidth = 3;
   ctx.beginPath();
-  points.forEach((point, i) => {
-    const x = padding + (i / Math.max(1, points.length - 1)) * (width - padding * 2);
-    const y = height - padding - (point.aqi / maxAqi) * (height - padding * 2);
+  chartPoints.forEach((point, i) => {
+    const x = padding + (i / Math.max(1, chartPoints.length - 1)) * (width - padding * 2);
+    const y = height - padding - (Number(point.aqi) / maxAqi) * (height - padding * 2);
     if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
   });
   ctx.stroke();
-  points.forEach((point, i) => {
-    const x = padding + (i / Math.max(1, points.length - 1)) * (width - padding * 2);
-    const y = height - padding - (point.aqi / maxAqi) * (height - padding * 2);
-    ctx.fillStyle = aqiColor(point.aqi);
-    ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+  chartPoints.forEach((point, i) => {
+    const x = padding + (i / Math.max(1, chartPoints.length - 1)) * (width - padding * 2);
+    const y = height - padding - (Number(point.aqi) / maxAqi) * (height - padding * 2);
+    ctx.fillStyle = point.live ? '#fff' : aqiColor(Number(point.aqi));
+    ctx.beginPath(); ctx.arc(x, y, point.live ? 6 : 4, 0, Math.PI * 2); ctx.fill();
+    if (point.live) {
+      ctx.strokeStyle = aqiColor(Number(point.aqi));
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.stroke();
+    }
     ctx.fillStyle = '#68736b';
-    ctx.fillText(`+${point.horizon_hours}h`, x - 12, height - 8);
+    ctx.textAlign = 'center';
+    ctx.fillText(point.live ? 'Now' : `+${point.horizon_hours}h`, x, height - 8);
   });
+  ctx.textAlign = 'start';
+}
+
+function setForecastLiveState(state, label) {
+  const indicator = document.querySelector('#forecast-live-state');
+  if (!indicator) return;
+  indicator.dataset.state = state;
+  indicator.textContent = label;
 }
 
 // ── Stations list ───────────────────────────────────────
@@ -752,14 +780,23 @@ async function loadInitial() {
 function connectSocket() {
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   const socket = new WebSocket(`${protocol}//${window.location.host}/ws/predictions`);
-  socket.addEventListener('open', () => { statusEl.textContent = 'Live backend connected.'; });
+  socket.addEventListener('open', () => {
+    statusEl.textContent = 'Live backend connected.';
+    setForecastLiveState('live', 'Live updates');
+  });
   socket.addEventListener('message', (event) => {
     const payload = JSON.parse(event.data);
     renderCurrent(payload.current);
     renderForecast(payload.forecast);
   });
-  socket.addEventListener('close', () => { statusEl.textContent = 'Showing loaded forecast. Use Refresh for new data.'; });
-  socket.addEventListener('error', () => { statusEl.textContent = 'Showing loaded forecast. Use Refresh for new data.'; });
+  socket.addEventListener('close', () => {
+    statusEl.textContent = 'Showing loaded forecast. Use Refresh for new data.';
+    setForecastLiveState('offline', 'Live updates paused');
+  });
+  socket.addEventListener('error', () => {
+    statusEl.textContent = 'Showing loaded forecast. Use Refresh for new data.';
+    setForecastLiveState('offline', 'Live updates unavailable');
+  });
 }
 
 // ── Refresh button ───────────────────────────────────────

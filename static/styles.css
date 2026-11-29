@@ -392,6 +392,45 @@ button:hover { filter: brightness(1.06); transform: translateY(-1px); }
   display: block;
 }
 
+.forecast-card-status {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.live-chart-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #78878a;
+  font-size: .72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.live-chart-status::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e8ad50;
+  content: "";
+}
+
+.live-chart-status[data-state="live"] {
+  color: #278879;
+}
+
+.live-chart-status[data-state="live"]::before {
+  background: #32aa8f;
+  box-shadow: 0 0 0 3px rgba(50, 170, 143, .14);
+}
+
+.live-chart-status[data-state="offline"]::before {
+  background: #d97760;
+}
+
 .stations li.station-clickable {
   cursor: pointer;
   border-radius: 10px;
