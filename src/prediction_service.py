@@ -16,6 +16,11 @@ from src.features import build_feature_frame
 from src.stations import LAHORE_ZONES
 
 
+def _lahore_now() -> pd.Timestamp:
+    """Return the current Lahore wall-clock time as a timezone-naive timestamp."""
+    return pd.Timestamp.now(tz="Asia/Karachi").tz_localize(None)
+
+
 def load_latest_frame() -> pd.DataFrame:
     """Load raw data and build the feature frame used for prediction.
 
@@ -137,7 +142,7 @@ def aggregate_daily_history(
 
     merged = merged.copy()
     merged["timestamp"] = pd.to_datetime(merged["timestamp"])
-    cutoff = reference_time if reference_time is not None else pd.Timestamp.now()
+    cutoff = reference_time if reference_time is not None else _lahore_now()
     observed = merged[merged["timestamp"] <= cutoff].dropna(subset=["pm2_5"])
     if observed.empty:
         observed = merged.dropna(subset=["pm2_5"])
@@ -294,7 +299,7 @@ def location_forecast_payload(
 
     merged = merge_hourly(air_quality, weather)
     merged["timestamp"] = pd.to_datetime(merged["timestamp"])
-    now_ts = pd.Timestamp.now()
+    now_ts = _lahore_now()
     observed_rows = merged[merged["timestamp"] <= now_ts].dropna(subset=["pm2_5"])
     latest = observed_rows.iloc[-1] if not observed_rows.empty else merged.dropna(subset=["pm2_5"]).iloc[-1]
 

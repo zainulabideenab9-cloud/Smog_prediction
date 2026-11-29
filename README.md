@@ -15,6 +15,8 @@
 
 > Built for a laptop. No GPU. No paid APIs. No cloud dependency.
 
+The web app includes an interactive map of Lahore. Selecting a point fetches its weather and air-quality data, keeps up to 15 daily history records, and predicts PM2.5/AQI for the next three days. Selected-location snapshots are also saved in the browser so they remain available after a reload.
+
 ---
 
 ## Quick start

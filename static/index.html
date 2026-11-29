@@ -13,66 +13,79 @@
 </head>
 <body>
   <main class="shell">
-    <header class="hero">
-      <div>
-        <p class="eyebrow">LahoreSmog</p>
-        <h1>Predict Lahore’s smog before it settles in.</h1>
-        <p class="subtitle">Live PM2.5, AQI category, interactive whole-Lahore map, and 3-day smog prediction from 15 days of weather &amp; air-quality history.</p>
-      </div>
-      <div class="hero-actions">
-        <span id="status" class="status-pill">Connecting…</span>
-        <button id="refresh" type="button">Refresh data</button>
+    <header class="topbar">
+      <a class="brand-lockup" href="#overview" aria-label="LahoreSmog home">
+        <span class="brand-mark" aria-hidden="true">L</span>
+        <span class="brand-copy"><strong>LAHORE<span>SMOG</span></strong><small>City air &amp; weather</small></span>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a class="active" href="#overview">Overview</a>
+        <a href="#map-section">Explore map</a>
+        <a href="#forecast-3d-cards">3-day outlook</a>
+        <a href="#history-forecast-section">History</a>
+      </nav>
+      <div class="topbar-actions">
+        <span id="status" class="status-pill"><span class="status-dot"></span>Connecting…</span>
+        <button id="refresh" class="refresh-button" type="button" aria-label="Refresh weather data">
+          <span aria-hidden="true">↻</span><span>Refresh</span>
+        </button>
       </div>
     </header>
 
-    <section class="grid">
+    <section id="overview" class="page-intro">
+      <div>
+        <p class="eyebrow"><span class="eyebrow-dot"></span>LAHORE, PAKISTAN <span class="intro-separator">/</span> <time id="current-date">LIVE CITY UPDATE</time></p>
+        <h1>Your city, at a glance.</h1>
+        <p class="subtitle">Local weather and air quality, with a closer look at the days ahead.</p>
+      </div>
+      <span class="intro-note"><span aria-hidden="true">●</span> Open-Meteo live estimates</span>
+    </section>
+
+    <section class="grid dashboard-grid" aria-label="Lahore weather overview">
       <article class="card current-card">
         <div class="card-head">
-          <h2>Current AQI</h2>
+          <div>
+            <p class="card-kicker">CURRENT CONDITIONS</p>
+            <h2>Air quality</h2>
+          </div>
           <span id="category" class="chip">Loading…</span>
         </div>
-        <p id="aqi" class="big">—</p>
+        <div class="aqi-reading"><p id="aqi" class="big">—</p><span class="aqi-scale">/ 500</span></div>
+        <p id="pm25" class="metric"></p>
         <div class="gauge" aria-label="AQI gauge">
           <div id="aqi-gauge" class="gauge-fill"></div>
         </div>
         <div class="gauge-labels"><span>Good</span><span>Moderate</span><span>Unhealthy</span><span>Hazardous</span></div>
-        <p id="pm25" class="metric"></p>
         <p id="health-advice" class="advice">Loading health guidance…</p>
-        <p id="updated" class="muted"></p>
-        <p id="source" class="muted"></p>
+        <div class="data-caption"><p id="updated" class="muted"></p><p id="source" class="muted"></p></div>
       </article>
 
-      <article class="card forecast-card">
+      <article id="hourly-outlook" class="card forecast-card">
         <div class="card-head">
-          <h2>24h forecast</h2>
+          <div>
+            <p class="card-kicker">SHORT-RANGE OUTLOOK</p>
+            <h2>Next 24 hours</h2>
+          </div>
           <span id="forecast-summary" class="chip neutral">Waiting for forecast</span>
         </div>
         <canvas id="forecast-chart" width="640" height="260" aria-label="Forecast AQI chart"></canvas>
         <ul id="forecast" class="forecast"></ul>
       </article>
-
-      <article class="card">
-        <div class="card-head">
-          <h2>Lahore zones</h2>
-          <span class="chip neutral">Model grid</span>
-        </div>
-        <p class="muted">Click any zone below or click anywhere on the Lahore map to call the Weather API for that exact location.</p>
-        <ul id="stations" class="stations"></ul>
-      </article>
     </section>
 
-    <section class="card map-section" aria-label="Interactive Lahore Map">
+    <section id="map-section" class="card map-section" aria-label="Interactive Lahore Map">
       <div class="card-head">
-        <div>
-          <h2>Whole Lahore Map — Click Any Location</h2>
-          <p class="muted map-subtitle">Click anywhere in Lahore to call the Open-Meteo Weather &amp; Air Quality API for that point.</p>
+        <div class="map-heading">
+          <p class="card-kicker">PICK A PLACE</p>
+          <h2>Explore Lahore</h2>
+          <p class="muted map-subtitle">Select any point on the map to see its local conditions.</p>
         </div>
-        <span id="location-aqi-chip" class="chip neutral">Lahore Centre (31.5204, 74.3587)</span>
+        <span id="location-aqi-chip" class="chip neutral">Lahore Centre · 31.5204, 74.3587</span>
       </div>
       <div id="lahore-map" class="lahore-map" role="region" aria-label="Whole Lahore interactive map"></div>
       <div id="weather-strip" class="weather-strip">
         <div class="weather-stat">
-          <span class="weather-label">Selected Location</span>
+          <span class="weather-label">Selected place</span>
           <strong id="clicked-location-label">Lahore Centre</strong>
         </div>
         <div class="weather-stat">
@@ -98,17 +111,30 @@
       </div>
     </section>
 
+    <section class="card zones-section" aria-label="Lahore zones">
+      <div class="card-head">
+        <div>
+          <p class="card-kicker">QUICK SELECT</p>
+          <h2>Lahore zones</h2>
+        </div>
+        <span class="chip neutral">Model grid</span>
+      </div>
+      <p class="muted zones-description">Choose a zone for a local weather and air-quality update.</p>
+      <ul id="stations" class="stations"></ul>
+    </section>
+
     <section id="history-forecast-section" class="card history-section" aria-label="15-Day History and 3-Day Prediction">
       <div class="card-head">
         <div>
-          <h2>Previous 15 Days Data &amp; Next 3-Day Prediction</h2>
-          <p id="history-basis" class="muted map-subtitle">Keeps previous 15 days of daily data and predicts only the next 3 days.</p>
+          <p class="card-kicker">THE DAYS AHEAD</p>
+          <h2>Three-day air outlook</h2>
+          <p id="history-basis" class="muted map-subtitle">A three-day prediction based on the previous 15 days of local data.</p>
         </div>
-        <span id="history-badge" class="chip neutral">15d history → 3d forecast</span>
+        <span id="history-badge" class="chip neutral">15 days observed · 3 days forecast</span>
       </div>
 
       <div id="saved-locations-wrap" class="saved-locations-wrap">
-        <span class="weather-label">Saved location history:</span>
+        <span class="weather-label">Recent places</span>
         <div id="saved-locations" class="saved-locations"></div>
       </div>
 
@@ -119,7 +145,7 @@
       </div>
 
       <details class="history-details" open>
-        <summary>Previous 15 Days Stored Data (<span id="history-count">0</span> days kept)</summary>
+        <summary>View 15-day air-quality history <span class="history-count"><span id="history-count">0</span> days</span></summary>
         <div class="table-scroll">
           <table class="history-table">
             <thead>

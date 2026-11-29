@@ -426,22 +426,48 @@ function drawHistory3dChart(history, forecast3d) {
 }
 
 // ── Saved location pills ────────────────────────────────
-let savedHistory = {};   // keyed by "lat,lon" → { label, history_15d }
+const SAVED_HISTORY_KEY = 'lahoresmog.location-history.v1';
+const MAX_SAVED_LOCATIONS = 20;
+
+function restoreSavedHistory() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(SAVED_HISTORY_KEY) || '{}');
+    if (!stored || typeof stored !== 'object' || Array.isArray(stored)) {
+      throw new Error('Saved location history has an invalid format.');
+    }
+    return Object.fromEntries(
+      Object.entries(stored)
+        .filter(([, location]) => (
+          location &&
+          typeof location.label === 'string' &&
+          Array.isArray(location.history_15d) &&
+          Array.isArray(location.forecast_3d)
+        ))
+        .slice(-MAX_SAVED_LOCATIONS)
+    );
+  } catch (err) {
+    console.error('Could not restore saved location history:', err);
+    return {};
+  }
+}
+
+let savedHistory = restoreSavedHistory();   // keyed by "lat,lon" → location snapshot
 
 function renderSavedLocations(currentKey) {
   const wrap = document.querySelector('#saved-locations');
   if (!wrap) return;
   const keys = Object.keys(savedHistory);
   if (!keys.length) { wrap.innerHTML = '<span class="muted" style="font-size:.84rem">None yet — click the map.</span>'; return; }
-  wrap.innerHTML = keys.map((k) => {
+  wrap.replaceChildren(...keys.map((k) => {
     const isActive = k === currentKey;
     const loc = savedHistory[k];
-    return `
-      <button class="saved-pill${isActive ? ' active' : ''}" data-key="${k}" type="button">
-        ${loc.label || k}
-      </button>
-    `;
-  }).join('');
+    const button = document.createElement('button');
+    button.className = `saved-pill${isActive ? ' active' : ''}`;
+    button.dataset.key = k;
+    button.type = 'button';
+    button.textContent = loc.label || k;
+    return button;
+  }));
   wrap.querySelectorAll('.saved-pill').forEach((btn) => {
     btn.addEventListener('click', () => {
       const k = btn.dataset.key;
@@ -451,6 +477,29 @@ function renderSavedLocations(currentKey) {
       panMapAndFetch(lat, lon, loc.label || k);
     });
   });
+}
+
+function renderLocationSnapshot(data) {
+  renderWeatherStrip(data.current, data.location.label);
+  setText('#history-basis', data.basis || 'Next 3 days predicted from previous 15 days data.');
+  renderForecast3d(data.forecast_3d);
+  renderHistory15d(data.history_15d);
+  drawHistory3dChart(data.history_15d, data.forecast_3d);
+}
+
+function saveLocationSnapshot(key, data) {
+  delete savedHistory[key];
+  savedHistory[key] = data;
+  while (Object.keys(savedHistory).length > MAX_SAVED_LOCATIONS) {
+    delete savedHistory[Object.keys(savedHistory)[0]];
+  }
+  try {
+    localStorage.setItem(SAVED_HISTORY_KEY, JSON.stringify(savedHistory));
+    return true;
+  } catch (err) {
+    console.error('Could not save location history in this browser:', err);
+    return false;
+  }
 }
 
 // ── Core: Fetch weather + history + 3-day for location ─
@@ -469,28 +518,11 @@ async function fetchLocationForecast(lat, lon, label) {
     if (!res.ok) throw new Error(`API error ${res.status}`);
     const data = await res.json();
 
-    // Render weather strip (current observed weather + AQI)
-    renderWeatherStrip(data.current, data.location.label);
-
-    // Keep history in memory
     const key = `${data.location.latitude},${data.location.longitude}`;
-    savedHistory[key] = {
-      label: data.location.label,
-      history_15d: data.history_15d || [],
-    };
+    const saved = saveLocationSnapshot(key, data);
     activeKey = key;
 
-    // Render 3-day prediction cards
-    setText('#history-basis', data.basis || 'Next 3 days predicted from previous 15 days data.');
-    renderForecast3d(data.forecast_3d);
-
-    // Render 15-day history table
-    renderHistory15d(data.history_15d);
-
-    // Draw combined chart
-    drawHistory3dChart(data.history_15d, data.forecast_3d);
-
-    // Update saved location pills
+    renderLocationSnapshot(data);
     renderSavedLocations(key);
 
     // Update map click marker popuptext
@@ -501,7 +533,9 @@ async function fetchLocationForecast(lat, lon, label) {
     }
 
     document.querySelector('#history-forecast-section').style.opacity = '1';
-    statusEl.textContent = `Weather loaded for ${data.location.label}.`;
+    statusEl.textContent = saved
+      ? `Weather loaded for ${data.location.label}.`
+      : `Weather loaded for ${data.location.label}, but browser history could not be saved.`;
   } catch (err) {
     if (err.name === 'AbortError') return;
     document.querySelector('#history-forecast-section').style.opacity = '1';
@@ -527,6 +561,10 @@ async function loadInitial() {
     initLahoreMap();
     addZoneMarkers(stationsData.stations);
   }
+
+  renderSavedLocations(activeKey);
+  const cachedCentre = savedHistory['31.5204,74.3587'];
+  if (cachedCentre) renderLocationSnapshot(cachedCentre);
 
   // Load default location (Lahore Centre) on startup
   fetchLocationForecast(31.5204, 74.3587, 'Lahore Centre');
@@ -554,6 +592,16 @@ document.querySelector('#refresh').addEventListener('click', () => {
 });
 
 // ── Boot ─────────────────────────────────────────────────
+setText(
+  '#current-date',
+  new Intl.DateTimeFormat('en-PK', {
+    timeZone: 'Asia/Karachi',
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+  }).format(new Date()).toUpperCase()
+);
+
 loadInitial()
   .then(connectSocket)
   .catch(() => {
