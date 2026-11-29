@@ -11,13 +11,19 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from fastapi import FastAPI, WebSocket
+from fastapi import FastAPI, HTTPException, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
-from config import PROJECT_ROOT, SOCKET_PUSH_INTERVAL_SECONDS
-from src.prediction_service import current_payload, forecast_payload, socket_payload, stations_payload
+from config import LAHORE_LATITUDE, LAHORE_LONGITUDE, PROJECT_ROOT, SOCKET_PUSH_INTERVAL_SECONDS
+from src.prediction_service import (
+    current_payload,
+    forecast_payload,
+    location_forecast_payload,
+    socket_payload,
+    stations_payload,
+)
 
 STATIC_DIR = PROJECT_ROOT / "static"
 
@@ -64,6 +70,21 @@ def forecast(hours: int = 24) -> dict:
 def stations() -> dict:
     """Return Lahore zones used by the dashboard map."""
     return stations_payload()
+
+
+@app.get("/location-forecast")
+def location_forecast(
+    lat: float = LAHORE_LATITUDE,
+    lon: float = LAHORE_LONGITUDE,
+    label: str | None = None,
+) -> dict:
+    """Call Open-Meteo weather & air-quality APIs for a clicked location, keep 15-day data, and predict next 3 days."""
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        raise HTTPException(status_code=400, detail="Invalid latitude or longitude")
+    try:
+        return location_forecast_payload(latitude=lat, longitude=lon, label=label)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Weather API request failed: {exc}") from exc
 
 
 @app.websocket("/ws/predictions")

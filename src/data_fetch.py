@@ -124,11 +124,48 @@ def coverage_report(df: pd.DataFrame) -> dict:
     }
 
 
-def fetch_lahore_dataset(past_days: int = 14, forecast_days: int = 1) -> pd.DataFrame:
-    """Fetch and merge the Lahore hourly dataset."""
-    air_quality = fetch_open_meteo_air_quality(past_days=past_days, forecast_days=forecast_days)
-    weather = fetch_open_meteo_weather(past_days=past_days, forecast_days=forecast_days)
+def fetch_lahore_dataset(
+    past_days: int = 14,
+    forecast_days: int = 1,
+    latitude: float = LAHORE_LATITUDE,
+    longitude: float = LAHORE_LONGITUDE,
+) -> pd.DataFrame:
+    """Fetch and merge the Lahore hourly dataset for a given coordinate."""
+    air_quality = fetch_open_meteo_air_quality(
+        latitude=latitude,
+        longitude=longitude,
+        past_days=past_days,
+        forecast_days=forecast_days,
+    )
+    weather = fetch_open_meteo_weather(
+        latitude=latitude,
+        longitude=longitude,
+        past_days=past_days,
+        forecast_days=forecast_days,
+    )
     return merge_hourly(air_quality, weather)
+
+
+def fetch_location_weather_and_air(
+    latitude: float = LAHORE_LATITUDE,
+    longitude: float = LAHORE_LONGITUDE,
+    past_days: int = 15,
+    forecast_days: int = 3,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Fetch 15-day hourly air-quality history and 15-day + 3-day weather forecast for a clicked location."""
+    air_quality = fetch_open_meteo_air_quality(
+        latitude=latitude,
+        longitude=longitude,
+        past_days=past_days,
+        forecast_days=1,
+    )
+    weather = fetch_open_meteo_weather(
+        latitude=latitude,
+        longitude=longitude,
+        past_days=past_days,
+        forecast_days=forecast_days,
+    )
+    return air_quality, weather
 
 
 def save_dataset(df: pd.DataFrame, output_path: Path | None = None) -> Path:

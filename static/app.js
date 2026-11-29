@@ -1,11 +1,26 @@
+/* =========================================================
+   LahoreSmog — app.js
+   - Live AQI / 24h forecast (WebSocket)
+   - Leaflet whole-Lahore map, click any location
+   - Open-Meteo Weather + Air Quality API called on click
+   - Previous 15 days daily history kept and displayed
+   - Next 3 days predicted from previous 15 days data
+   ========================================================= */
+
+// ── Helpers ─────────────────────────────────────────────
 const statusEl = document.querySelector('#status');
 
 function setText(selector, text) {
-  document.querySelector(selector).textContent = text;
+  const el = document.querySelector(selector);
+  if (el) el.textContent = text;
+}
+function setHtml(selector, html) {
+  const el = document.querySelector(selector);
+  if (el) el.innerHTML = html;
 }
 
 function aqiColor(aqi) {
-  if (aqi <= 50) return '#15803d';
+  if (aqi <= 50)  return '#15803d';
   if (aqi <= 100) return '#ca8a04';
   if (aqi <= 150) return '#ea580c';
   if (aqi <= 200) return '#dc2626';
@@ -13,8 +28,17 @@ function aqiColor(aqi) {
   return '#7f1d1d';
 }
 
+function aqiColorAlpha(aqi, alpha) {
+  if (aqi <= 50)  return `rgba(21,128,61,${alpha})`;
+  if (aqi <= 100) return `rgba(202,138,4,${alpha})`;
+  if (aqi <= 150) return `rgba(234,88,12,${alpha})`;
+  if (aqi <= 200) return `rgba(220,38,38,${alpha})`;
+  if (aqi <= 300) return `rgba(126,34,206,${alpha})`;
+  return `rgba(127,29,29,${alpha})`;
+}
+
 function adviceForAqi(aqi) {
-  if (aqi <= 50) return 'Air is good. Outdoor activity is fine for most people.';
+  if (aqi <= 50)  return 'Air is good. Outdoor activity is fine for most people.';
   if (aqi <= 100) return 'Air is moderate. Sensitive people should watch symptoms during long outdoor activity.';
   if (aqi <= 150) return 'Sensitive groups should reduce prolonged outdoor exertion and consider a mask outdoors.';
   if (aqi <= 200) return 'Everyone should reduce prolonged outdoor exertion. Sensitive groups should avoid it.';
@@ -22,6 +46,17 @@ function adviceForAqi(aqi) {
   return 'Hazardous air. Stay indoors where possible and keep windows closed.';
 }
 
+function fmtDate(dateStr) {
+  if (!dateStr) return '—';
+  const d = new Date(dateStr);
+  return d.toLocaleDateString('en-PK', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+function orDash(val, suffix = '') {
+  return (val !== null && val !== undefined) ? `${val}${suffix}` : '—';
+}
+
+// ── Current AQI card ────────────────────────────────────
 function renderCurrent(current) {
   const color = aqiColor(current.aqi);
   setText('#aqi', current.aqi);
@@ -31,14 +66,15 @@ function renderCurrent(current) {
   setText('#updated', `Updated: ${current.timestamp}`);
   setText('#source', current.source ? `Source: ${current.source}` : '');
   document.querySelector('#aqi').style.color = color;
-  const category = document.querySelector('#category');
-  category.style.background = color;
-  category.style.color = '#ffffff';
+  const catEl = document.querySelector('#category');
+  catEl.style.background = color;
+  catEl.style.color = '#ffffff';
   const gauge = document.querySelector('#aqi-gauge');
   gauge.style.width = `${Math.min(100, (current.aqi / 500) * 100)}%`;
   gauge.style.background = color;
 }
 
+// ── 24h Forecast card ───────────────────────────────────
 function renderForecast(points) {
   const list = document.querySelector('#forecast');
   list.innerHTML = points.map((point) => `
@@ -50,7 +86,7 @@ function renderForecast(points) {
     </li>
   `).join('');
   if (points.length) {
-    const worst = points.reduce((max, point) => (point.aqi > max.aqi ? point : max), points[0]);
+    const worst = points.reduce((max, p) => (p.aqi > max.aqi ? p : max), points[0]);
     setText('#forecast-summary', `Worst: +${worst.horizon_hours}h · AQI ${worst.aqi}`);
   }
   drawForecastChart(points);
@@ -60,64 +96,445 @@ function drawForecastChart(points) {
   const canvas = document.querySelector('#forecast-chart');
   if (!canvas || !points.length) return;
   const ctx = canvas.getContext('2d');
-  const width = canvas.width;
-  const height = canvas.height;
+  const { width, height } = canvas;
   const padding = 34;
-  const maxAqi = Math.max(300, ...points.map((point) => point.aqi));
-  const lineColor = aqiColor(Math.max(...points.map((point) => point.aqi)));
+  const maxAqi = Math.max(300, ...points.map((p) => p.aqi));
+  const lineColor = aqiColor(Math.max(...points.map((p) => p.aqi)));
   ctx.clearRect(0, 0, width, height);
-  ctx.strokeStyle = '#dde3da';
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = '#dde3da'; ctx.lineWidth = 1;
   [100, 200, 300].forEach((aqi) => {
     const y = height - padding - (aqi / maxAqi) * (height - padding * 2);
-    ctx.beginPath();
-    ctx.moveTo(padding, y);
-    ctx.lineTo(width - padding, y);
-    ctx.stroke();
-    ctx.fillStyle = '#68736b';
-    ctx.fillText(String(aqi), 4, y + 4);
+    ctx.beginPath(); ctx.moveTo(padding, y); ctx.lineTo(width - padding, y); ctx.stroke();
+    ctx.fillStyle = '#68736b'; ctx.fillText(String(aqi), 4, y + 4);
   });
-  ctx.strokeStyle = lineColor;
-  ctx.lineWidth = 3;
+  ctx.strokeStyle = lineColor; ctx.lineWidth = 3;
   ctx.beginPath();
-  points.forEach((point, index) => {
-    const x = padding + (index / Math.max(1, points.length - 1)) * (width - padding * 2);
+  points.forEach((point, i) => {
+    const x = padding + (i / Math.max(1, points.length - 1)) * (width - padding * 2);
     const y = height - padding - (point.aqi / maxAqi) * (height - padding * 2);
-    if (index === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
   });
   ctx.stroke();
-  points.forEach((point, index) => {
-    const x = padding + (index / Math.max(1, points.length - 1)) * (width - padding * 2);
+  points.forEach((point, i) => {
+    const x = padding + (i / Math.max(1, points.length - 1)) * (width - padding * 2);
     const y = height - padding - (point.aqi / maxAqi) * (height - padding * 2);
     ctx.fillStyle = aqiColor(point.aqi);
-    ctx.beginPath();
-    ctx.arc(x, y, 4, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#68736b';
     ctx.fillText(`+${point.horizon_hours}h`, x - 12, height - 8);
   });
 }
 
+// ── Stations list ───────────────────────────────────────
 function renderStations(stations) {
   const list = document.querySelector('#stations');
-  list.innerHTML = stations.map((station) => `
-    <li><span><span class="dot"></span>${station.name}</span><span>${station.latitude}, ${station.longitude}</span></li>
+  list.innerHTML = stations.map((s) => `
+    <li class="station-clickable" data-lat="${s.latitude}" data-lon="${s.longitude}" data-label="${s.name}">
+      <span><span class="dot"></span>${s.name}</span>
+      <span>${s.latitude}, ${s.longitude}</span>
+    </li>
   `).join('');
+  list.querySelectorAll('.station-clickable').forEach((item) => {
+    item.addEventListener('click', () => {
+      const lat = parseFloat(item.dataset.lat);
+      const lon = parseFloat(item.dataset.lon);
+      const label = item.dataset.label;
+      panMapAndFetch(lat, lon, label);
+    });
+  });
 }
 
+// ── Leaflet Whole-Lahore Map ────────────────────────────
+const LAHORE_CENTER = [31.5204, 74.3587];
+const LAHORE_BOUNDS = [[31.35, 74.15], [31.70, 74.60]];
+
+let lahoreMap = null;
+let clickedMarker = null;
+let zoneMarkers = [];
+let activeKey = null;
+
+function initLahoreMap() {
+  if (typeof L === 'undefined') return;
+
+  lahoreMap = L.map('lahore-map', {
+    center: LAHORE_CENTER,
+    zoom: 11,
+    maxBounds: LAHORE_BOUNDS,
+    maxBoundsViscosity: 0.8,
+    minZoom: 10,
+  });
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a> contributors',
+    maxZoom: 19,
+  }).addTo(lahoreMap);
+
+  // Lahore district boundary (approximate polygon)
+  const lahoreBoundary = [
+    [31.70, 74.15], [31.70, 74.60], [31.35, 74.60], [31.35, 74.15],
+  ];
+  L.polygon(lahoreBoundary, {
+    color: '#166534', weight: 2, fillOpacity: 0.04, dashArray: '6,4',
+  }).addTo(lahoreMap);
+
+  // Centre reference marker
+  L.circleMarker(LAHORE_CENTER, {
+    radius: 7, color: '#166534', fillColor: '#166534', fillOpacity: 0.9, weight: 2,
+  }).bindTooltip('Lahore Centre', { permanent: false }).addTo(lahoreMap);
+
+  // Map click → fetch weather + history + 3d forecast
+  lahoreMap.on('click', (e) => {
+    const { lat, lng } = e.latlng;
+    const label = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+    setClickedMarker(lat, lng, label);
+    fetchLocationForecast(lat, lng, label);
+  });
+}
+
+function setClickedMarker(lat, lng, label) {
+  if (clickedMarker) lahoreMap.removeLayer(clickedMarker);
+  clickedMarker = L.circleMarker([lat, lng], {
+    radius: 10, color: '#ea580c', fillColor: '#ea580c',
+    fillOpacity: 0.85, weight: 3,
+  }).bindTooltip(label, { permanent: false }).addTo(lahoreMap);
+  lahoreMap.panTo([lat, lng], { animate: true });
+}
+
+function addZoneMarkers(stations) {
+  if (!lahoreMap) return;
+  zoneMarkers.forEach((m) => lahoreMap.removeLayer(m));
+  zoneMarkers = [];
+  stations.forEach((s) => {
+    const m = L.circleMarker([s.latitude, s.longitude], {
+      radius: 7, color: '#166534', fillColor: '#3b7a4d',
+      fillOpacity: 0.75, weight: 2,
+    }).bindTooltip(s.name, { permanent: false }).addTo(lahoreMap);
+    m.on('click', () => {
+      setClickedMarker(s.latitude, s.longitude, s.name);
+      fetchLocationForecast(s.latitude, s.longitude, s.name);
+    });
+    zoneMarkers.push(m);
+  });
+}
+
+function panMapAndFetch(lat, lng, label) {
+  if (!lahoreMap) return;
+  setClickedMarker(lat, lng, label);
+  fetchLocationForecast(lat, lng, label);
+}
+
+// ── Weather strip ───────────────────────────────────────
+function renderWeatherStrip(current, locationLabel) {
+  setText('#clicked-location-label', locationLabel || '—');
+  setText('#weather-temp', orDash(current.temperature_2m, ' °C'));
+  setText('#weather-humidity', orDash(current.relative_humidity_2m, ' %'));
+  setText('#weather-wind', orDash(current.wind_speed_10m, ' km/h'));
+  setText('#weather-precip', orDash(current.precipitation, ' mm'));
+  setText('#weather-pressure', orDash(current.surface_pressure, ' hPa'));
+
+  const chip = document.querySelector('#location-aqi-chip');
+  if (chip) {
+    chip.textContent = `AQI ${current.aqi} — ${locationLabel || ''}`;
+    chip.style.background = aqiColor(current.aqi);
+    chip.style.color = '#ffffff';
+  }
+}
+
+// ── 3-Day Prediction Cards ──────────────────────────────
+function renderForecast3d(forecast3d) {
+  const container = document.querySelector('#forecast-3d-cards');
+  if (!container) return;
+  if (!forecast3d || !forecast3d.length) {
+    container.innerHTML = '<p class="muted">No 3-day prediction available.</p>';
+    return;
+  }
+  container.innerHTML = forecast3d.map((day, i) => {
+    const color = aqiColor(day.aqi);
+    const dayLabel = i === 0 ? 'Tomorrow' : i === 1 ? 'Day after tomorrow' : `Day +${day.day_ahead}`;
+    return `
+      <div class="forecast-day-card" style="border-top: 4px solid ${color}">
+        <div class="forecast-day-head">
+          <div>
+            <div class="weather-label">${dayLabel}</div>
+            <div style="font-weight:800;font-size:1rem">${fmtDate(day.date)}</div>
+          </div>
+          <span class="chip" style="background:${color};color:#fff">${day.category}</span>
+        </div>
+        <div class="forecast-day-aqi" style="color:${color}">AQI ${day.aqi}</div>
+        <div style="font-weight:800">PM2.5: ${day.pm25} µg/m³</div>
+        <div class="forecast-day-meta">
+          ${day.temp_mean !== null ? `<span>🌡 ${day.temp_mean}°C</span>` : ''}
+          ${day.humidity_mean !== null ? `<span>💧 ${day.humidity_mean}%</span>` : ''}
+          ${day.wind_speed_mean !== null ? `<span>💨 ${day.wind_speed_mean} km/h</span>` : ''}
+          ${day.precipitation_sum !== null ? `<span>🌧 ${day.precipitation_sum} mm</span>` : ''}
+        </div>
+        <p class="advice" style="font-size:.84rem;padding:9px">${adviceForAqi(day.aqi)}</p>
+      </div>
+    `;
+  }).join('');
+}
+
+// ── 15-Day History Table ────────────────────────────────
+function renderHistory15d(history) {
+  const tbody = document.querySelector('#history-15d-body');
+  const countEl = document.querySelector('#history-count');
+  if (countEl) countEl.textContent = history ? history.length : 0;
+  if (!tbody) return;
+  if (!history || !history.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="muted">No history data yet.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = history.map((day) => {
+    const color = aqiColor(day.aqi);
+    return `
+      <tr>
+        <td><strong>${day.date}</strong></td>
+        <td>${day.pm25_mean}</td>
+        <td>${day.pm25_max}</td>
+        <td style="color:${color};font-weight:800">${day.aqi}</td>
+        <td><span class="chip" style="background:${color};color:#fff;font-size:.75rem;padding:3px 8px">${day.category}</span></td>
+        <td>${orDash(day.temp_mean, '°C')}</td>
+        <td>${orDash(day.humidity_mean, '%')}</td>
+        <td>${orDash(day.wind_speed_mean, ' km/h')}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// ── Combined History + 3-Day Chart ─────────────────────
+function drawHistory3dChart(history, forecast3d) {
+  const canvas = document.querySelector('#history-3d-chart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const { width, height } = canvas;
+  const padLeft = 46, padRight = 20, padTop = 24, padBottom = 36;
+  const plotW = width - padLeft - padRight;
+  const plotH = height - padTop - padBottom;
+
+  const histPoints = (history || []).map((d) => ({ date: d.date, pm25: d.pm25_mean, aqi: d.aqi, isHistory: true }));
+  const forePoints = (forecast3d || []).map((d) => ({ date: d.date, pm25: d.pm25, aqi: d.aqi, isHistory: false }));
+  const all = [...histPoints, ...forePoints];
+  if (!all.length) return;
+
+  const maxPm25 = Math.max(80, ...all.map((d) => d.pm25));
+  const n = all.length;
+
+  ctx.clearRect(0, 0, width, height);
+
+  // Grid lines
+  ctx.strokeStyle = '#dde3da'; ctx.lineWidth = 1;
+  ctx.fillStyle = '#68736b'; ctx.font = '11px sans-serif';
+  const gridVals = [0, 25, 50, 75, 100, 150, 200].filter((v) => v <= maxPm25 + 20);
+  gridVals.forEach((v) => {
+    const y = padTop + plotH - (v / maxPm25) * plotH;
+    ctx.beginPath(); ctx.moveTo(padLeft, y); ctx.lineTo(padLeft + plotW, y); ctx.stroke();
+    ctx.fillText(String(v), 2, y + 4);
+  });
+
+  // Separator between history and forecast
+  if (histPoints.length > 0 && forePoints.length > 0) {
+    const sepX = padLeft + ((histPoints.length - 0.5) / Math.max(1, n - 1)) * plotW;
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]);
+    ctx.beginPath(); ctx.moveTo(sepX, padTop); ctx.lineTo(sepX, padTop + plotH); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 10px sans-serif';
+    ctx.fillText('Forecast →', sepX + 4, padTop + 12);
+  }
+
+  // Forecast area fill
+  if (forePoints.length > 0) {
+    const startI = histPoints.length;
+    ctx.beginPath();
+    forePoints.forEach((p, i) => {
+      const xi = startI + i;
+      const x = padLeft + (xi / Math.max(1, n - 1)) * plotW;
+      const y = padTop + plotH - (p.pm25 / maxPm25) * plotH;
+      if (i === 0) ctx.moveTo(x, padTop + plotH); else;
+      ctx.lineTo(x, y);
+    });
+    // Close back along bottom
+    for (let i = forePoints.length - 1; i >= 0; i--) {
+      const xi = startI + i;
+      const x = padLeft + (xi / Math.max(1, n - 1)) * plotW;
+      ctx.lineTo(x, padTop + plotH);
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(234,88,12,0.10)';
+    ctx.fill();
+  }
+
+  // History line
+  if (histPoints.length > 0) {
+    ctx.strokeStyle = '#166534'; ctx.lineWidth = 2.5; ctx.setLineDash([]);
+    ctx.beginPath();
+    histPoints.forEach((p, i) => {
+      const x = padLeft + (i / Math.max(1, n - 1)) * plotW;
+      const y = padTop + plotH - (p.pm25 / maxPm25) * plotH;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+
+  // Forecast line
+  if (forePoints.length > 0) {
+    ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 3]);
+    ctx.beginPath();
+    forePoints.forEach((p, i) => {
+      const xi = histPoints.length + i;
+      const x = padLeft + (xi / Math.max(1, n - 1)) * plotW;
+      const y = padTop + plotH - (p.pm25 / maxPm25) * plotH;
+      if (i === 0) {
+        // Connect from last history point
+        if (histPoints.length > 0) {
+          const lastHist = histPoints[histPoints.length - 1];
+          const lx = padLeft + ((histPoints.length - 1) / Math.max(1, n - 1)) * plotW;
+          const ly = padTop + plotH - (lastHist.pm25 / maxPm25) * plotH;
+          ctx.moveTo(lx, ly);
+        } else {
+          ctx.moveTo(x, y);
+        }
+      }
+      ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Dots + date labels
+  ctx.font = '10px sans-serif';
+  all.forEach((p, i) => {
+    const x = padLeft + (i / Math.max(1, n - 1)) * plotW;
+    const y = padTop + plotH - (p.pm25 / maxPm25) * plotH;
+    ctx.fillStyle = p.isHistory ? '#166534' : '#ea580c';
+    ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+    // Label every 3rd + all forecast
+    if (!p.isHistory || i % 3 === 0) {
+      ctx.fillStyle = '#68736b';
+      const label = p.date.slice(5); // MM-DD
+      ctx.fillText(label, x - 12, padTop + plotH + 14);
+    }
+  });
+
+  // Legend
+  ctx.font = '11px sans-serif';
+  ctx.fillStyle = '#166534';
+  ctx.fillRect(padLeft, padTop - 16, 12, 10);
+  ctx.fillStyle = '#17201a'; ctx.fillText('15-day history', padLeft + 16, padTop - 7);
+  ctx.fillStyle = '#ea580c';
+  ctx.fillRect(padLeft + 120, padTop - 16, 12, 10);
+  ctx.fillStyle = '#17201a'; ctx.fillText('3-day prediction', padLeft + 136, padTop - 7);
+}
+
+// ── Saved location pills ────────────────────────────────
+let savedHistory = {};   // keyed by "lat,lon" → { label, history_15d }
+
+function renderSavedLocations(currentKey) {
+  const wrap = document.querySelector('#saved-locations');
+  if (!wrap) return;
+  const keys = Object.keys(savedHistory);
+  if (!keys.length) { wrap.innerHTML = '<span class="muted" style="font-size:.84rem">None yet — click the map.</span>'; return; }
+  wrap.innerHTML = keys.map((k) => {
+    const isActive = k === currentKey;
+    const loc = savedHistory[k];
+    return `
+      <button class="saved-pill${isActive ? ' active' : ''}" data-key="${k}" type="button">
+        ${loc.label || k}
+      </button>
+    `;
+  }).join('');
+  wrap.querySelectorAll('.saved-pill').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.key;
+      const loc = savedHistory[k];
+      if (!loc) return;
+      const [lat, lon] = k.split(',').map(Number);
+      panMapAndFetch(lat, lon, loc.label || k);
+    });
+  });
+}
+
+// ── Core: Fetch weather + history + 3-day for location ─
+let locationFetchController = null;
+
+async function fetchLocationForecast(lat, lon, label) {
+  if (locationFetchController) locationFetchController.abort();
+  locationFetchController = new AbortController();
+
+  statusEl.textContent = `Fetching weather for ${label}…`;
+  document.querySelector('#history-forecast-section').style.opacity = '0.5';
+
+  try {
+    const params = new URLSearchParams({ lat, lon, label: label || '' });
+    const res = await fetch(`/location-forecast?${params}`, { signal: locationFetchController.signal });
+    if (!res.ok) throw new Error(`API error ${res.status}`);
+    const data = await res.json();
+
+    // Render weather strip (current observed weather + AQI)
+    renderWeatherStrip(data.current, data.location.label);
+
+    // Keep history in memory
+    const key = `${data.location.latitude},${data.location.longitude}`;
+    savedHistory[key] = {
+      label: data.location.label,
+      history_15d: data.history_15d || [],
+    };
+    activeKey = key;
+
+    // Render 3-day prediction cards
+    setText('#history-basis', data.basis || 'Next 3 days predicted from previous 15 days data.');
+    renderForecast3d(data.forecast_3d);
+
+    // Render 15-day history table
+    renderHistory15d(data.history_15d);
+
+    // Draw combined chart
+    drawHistory3dChart(data.history_15d, data.forecast_3d);
+
+    // Update saved location pills
+    renderSavedLocations(key);
+
+    // Update map click marker popuptext
+    if (clickedMarker) {
+      clickedMarker.setTooltipContent(
+        `${data.location.label} · AQI ${data.current.aqi} · PM2.5 ${data.current.pm25}`
+      );
+    }
+
+    document.querySelector('#history-forecast-section').style.opacity = '1';
+    statusEl.textContent = `Weather loaded for ${data.location.label}.`;
+  } catch (err) {
+    if (err.name === 'AbortError') return;
+    document.querySelector('#history-forecast-section').style.opacity = '1';
+    statusEl.textContent = `Weather fetch failed: ${err.message}`;
+    console.error('location-forecast error:', err);
+  }
+}
+
+// ── Initial page load ────────────────────────────────────
 async function loadInitial() {
   statusEl.textContent = 'Loading backend data…';
-  const [current, forecast, stations] = await Promise.all([
-    fetch('/current').then((response) => response.json()),
-    fetch('/forecast?hours=24').then((response) => response.json()),
-    fetch('/stations').then((response) => response.json()),
+  const [current, forecast, stationsData] = await Promise.all([
+    fetch('/current').then((r) => r.json()),
+    fetch('/forecast?hours=24').then((r) => r.json()),
+    fetch('/stations').then((r) => r.json()),
   ]);
   renderCurrent(current);
   renderForecast(forecast.forecast);
-  renderStations(stations.stations);
+  renderStations(stationsData.stations);
+
+  // Initialise Leaflet map (Leaflet loaded before this script)
+  if (typeof L !== 'undefined' && !lahoreMap) {
+    initLahoreMap();
+    addZoneMarkers(stationsData.stations);
+  }
+
+  // Load default location (Lahore Centre) on startup
+  fetchLocationForecast(31.5204, 74.3587, 'Lahore Centre');
+
   statusEl.textContent = 'Backend data loaded.';
 }
 
+// ── WebSocket live stream ────────────────────────────────
 function connectSocket() {
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   const socket = new WebSocket(`${protocol}//${window.location.host}/ws/predictions`);
@@ -131,10 +548,14 @@ function connectSocket() {
   socket.addEventListener('error', () => { statusEl.textContent = 'Showing loaded forecast. Use Refresh for new data.'; });
 }
 
+// ── Refresh button ───────────────────────────────────────
 document.querySelector('#refresh').addEventListener('click', () => {
   loadInitial().catch(() => { statusEl.textContent = 'Refresh failed. Check the backend and try again.'; });
 });
 
+// ── Boot ─────────────────────────────────────────────────
 loadInitial()
   .then(connectSocket)
-  .catch(() => { statusEl.textContent = 'Backend data is not ready. Run the data fetch and modelling commands first.'; });
+  .catch(() => {
+    statusEl.textContent = 'Backend data is not ready. Run the data fetch and modelling commands first.';
+  });

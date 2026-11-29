@@ -4,6 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LahoreSmog Web App</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  >
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
@@ -12,7 +17,7 @@
       <div>
         <p class="eyebrow">LahoreSmog</p>
         <h1>Predict Lahore’s smog before it settles in.</h1>
-        <p class="subtitle">Live PM2.5, AQI category, health guidance, and a 24-hour forecast from the FastAPI backend.</p>
+        <p class="subtitle">Live PM2.5, AQI category, interactive whole-Lahore map, and 3-day smog prediction from 15 days of weather &amp; air-quality history.</p>
       </div>
       <div class="hero-actions">
         <span id="status" class="status-pill">Connecting…</span>
@@ -51,11 +56,94 @@
           <h2>Lahore zones</h2>
           <span class="chip neutral">Model grid</span>
         </div>
-        <p class="muted">Zones used for the dashboard map and local context. Values are city-level modelled estimates, not official station readings.</p>
+        <p class="muted">Click any zone below or click anywhere on the Lahore map to call the Weather API for that exact location.</p>
         <ul id="stations" class="stations"></ul>
       </article>
     </section>
+
+    <section class="card map-section" aria-label="Interactive Lahore Map">
+      <div class="card-head">
+        <div>
+          <h2>Whole Lahore Map — Click Any Location</h2>
+          <p class="muted map-subtitle">Click anywhere in Lahore to call the Open-Meteo Weather &amp; Air Quality API for that point.</p>
+        </div>
+        <span id="location-aqi-chip" class="chip neutral">Lahore Centre (31.5204, 74.3587)</span>
+      </div>
+      <div id="lahore-map" class="lahore-map" role="region" aria-label="Whole Lahore interactive map"></div>
+      <div id="weather-strip" class="weather-strip">
+        <div class="weather-stat">
+          <span class="weather-label">Selected Location</span>
+          <strong id="clicked-location-label">Lahore Centre</strong>
+        </div>
+        <div class="weather-stat">
+          <span class="weather-label">Temperature</span>
+          <strong id="weather-temp">—</strong>
+        </div>
+        <div class="weather-stat">
+          <span class="weather-label">Humidity</span>
+          <strong id="weather-humidity">—</strong>
+        </div>
+        <div class="weather-stat">
+          <span class="weather-label">Wind Speed</span>
+          <strong id="weather-wind">—</strong>
+        </div>
+        <div class="weather-stat">
+          <span class="weather-label">Precipitation</span>
+          <strong id="weather-precip">—</strong>
+        </div>
+        <div class="weather-stat">
+          <span class="weather-label">Pressure</span>
+          <strong id="weather-pressure">—</strong>
+        </div>
+      </div>
+    </section>
+
+    <section id="history-forecast-section" class="card history-section" aria-label="15-Day History and 3-Day Prediction">
+      <div class="card-head">
+        <div>
+          <h2>Previous 15 Days Data &amp; Next 3-Day Prediction</h2>
+          <p id="history-basis" class="muted map-subtitle">Keeps previous 15 days of daily data and predicts only the next 3 days.</p>
+        </div>
+        <span id="history-badge" class="chip neutral">15d history → 3d forecast</span>
+      </div>
+
+      <div id="saved-locations-wrap" class="saved-locations-wrap">
+        <span class="weather-label">Saved location history:</span>
+        <div id="saved-locations" class="saved-locations"></div>
+      </div>
+
+      <div id="forecast-3d-cards" class="forecast-3d-grid" aria-label="Next 3 days prediction"></div>
+
+      <div class="chart-wrap">
+        <canvas id="history-3d-chart" width="960" height="280" aria-label="15-day history and 3-day prediction chart"></canvas>
+      </div>
+
+      <details class="history-details" open>
+        <summary>Previous 15 Days Stored Data (<span id="history-count">0</span> days kept)</summary>
+        <div class="table-scroll">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Avg PM2.5</th>
+                <th>Max PM2.5</th>
+                <th>AQI</th>
+                <th>Category</th>
+                <th>Temp (°C)</th>
+                <th>Humidity (%)</th>
+                <th>Wind (km/h)</th>
+              </tr>
+            </thead>
+            <tbody id="history-15d-body"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
   </main>
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+  ></script>
   <script src="/static/app.js"></script>
 </body>
 </html>

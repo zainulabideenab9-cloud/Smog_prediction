@@ -14,6 +14,8 @@ class WebAppBackendTest(unittest.TestCase):
         self.assertIn("/health", paths)
         self.assertIn("/current", paths)
         self.assertIn("/forecast", paths)
+        self.assertIn("/stations", paths)
+        self.assertIn("/location-forecast", paths)
         self.assertIn("/ws/predictions", paths)
 
     def test_static_files_exist(self):
@@ -25,7 +27,12 @@ class WebAppBackendTest(unittest.TestCase):
         app_js = (root / "static" / "app.js").read_text()
         self.assertIn("aqi-gauge", index)
         self.assertIn("health-advice", index)
+        self.assertIn("lahore-map", index)
+        self.assertIn("history-15d-body", index)
+        self.assertIn("forecast-3d-cards", index)
         self.assertIn("adviceForAqi", app_js)
+        self.assertIn("fetchLocationForecast", app_js)
+        self.assertIn("drawHistory3dChart", app_js)
 
     def test_deployment_files_exist(self):
         root = Path(__file__).resolve().parents[1]
