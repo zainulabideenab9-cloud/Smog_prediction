@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LahoreSmog Web App</title>
+  <title>Lahore Smog &amp; Weather</title>
   <link
     rel="stylesheet"
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -39,6 +39,116 @@
         <p class="subtitle">Local weather and air quality, with a closer look at the days ahead.</p>
       </div>
       <span class="intro-note"><span aria-hidden="true">●</span> Open-Meteo live estimates</span>
+    </section>
+
+    <section class="weather-experience" aria-label="Interactive weather experience">
+      <div class="weather-controls">
+        <div class="scenario-control">
+          <span class="control-label">Preview atmosphere</span>
+          <div class="scenario-options" role="group" aria-label="Preview weather and air quality scenarios">
+            <button type="button" class="scenario-button" data-scenario="smog" aria-pressed="false">Heavy smog <span>AQI 410+</span></button>
+            <button type="button" class="scenario-button" data-scenario="haze" aria-pressed="false">Moderate haze <span>AQI 165</span></button>
+            <button type="button" class="scenario-button" data-scenario="clear" aria-pressed="false">Clear sunlight <span>AQI 45</span></button>
+          </div>
+        </div>
+        <div class="view-control">
+          <span class="control-label">Forecast view</span>
+          <div class="view-options" role="group" aria-label="Forecast range">
+            <button type="button" class="view-button active" data-view="now" aria-pressed="true">Now</button>
+            <button type="button" class="view-button" data-view="24h" aria-pressed="false">24 hours</button>
+            <button type="button" class="view-button" data-view="7day" aria-pressed="false">7 days</button>
+          </div>
+        </div>
+      </div>
+
+      <section id="weather-stage" class="weather-stage" data-state="haze" aria-label="Lahore atmospheric scene">
+        <div class="stage-atmosphere" aria-hidden="true">
+          <div class="stage-sun"></div>
+          <div class="stage-cloud stage-cloud-one"></div>
+          <div class="stage-cloud stage-cloud-two"></div>
+          <div class="stage-haze stage-haze-one"></div>
+          <div class="stage-haze stage-haze-two"></div>
+          <div class="stage-particles">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <svg class="lahore-skyline" viewBox="0 0 760 310" preserveAspectRatio="xMidYMax meet">
+            <path class="skyline-back" d="M0 250h42v-38h13v-34h7v34h16v38h34v-64h9v-48h7v48h11v64h27v-35h14v-22h8v22h15v35h33v-49h10v-30h8v30h10v49h31v-72h12v-46h8v46h13v72h31v-42h12v-34h7v34h14v42h37v-61h10v-30h7v30h14v61h34v-45h14v-27h9v27h14v45h40v-82h9v-53h8v53h12v82h40v-38h15v-25h8v25h14v38h36v-62h12v-38h8v38h12v62h48v60H0z"/>
+            <path class="skyline-front" d="M0 272h25v-27h17v27h22v-40h9v-25h8v25h9v40h27v-20h15v-31h10v31h15v20h24v-34h13v-18h7v18h13v34h25v-48h11v-24h8v24h11v48h24v-28h14v-19h8v19h14v28h28v-39h12v-24h8v24h12v39h26v-31h17v31h29v-45h11v-26h8v26h12v45h27v-30h18v30h25v-39h11v-25h7v25h12v39h34v-30h13v-20h8v20h13v30h34v-45h12v-23h8v23h12v45h35v-34h18v34h26v-41h12v-22h8v22h13v41h30v38H0z"/>
+            <g class="minar">
+              <path d="M529 263h20v-98h-20zM526 165h26l-13-56zM524 264h30v8h-30z"/>
+              <path d="M535 171h8v92h-8z" class="minar-light"/>
+            </g>
+            <g class="mosque">
+              <path d="M593 272v-42h10v-21h7v21h9v42zM584 230h60v42h-60z"/>
+              <path d="M610 230c0-23 27-23 27 0zM583 226c0-31 13-31 13 0zM638 226c0-31 13-31 13 0z"/>
+              <path d="M588 271v-23h8v23M611 272v-23h9v23M635 271v-23h8v23" class="mosque-arch"/>
+              <path d="M590 225h5v-55h-5zM640 225h5v-55h-5zM588 171h9l-4.5-18zM638 171h9l-4.5-18z"/>
+            </g>
+          </svg>
+        </div>
+        <div class="stage-content">
+          <div class="stage-topline">
+            <span class="stage-live"><i></i><span id="scene-live-label">LIVE CONDITIONS</span></span>
+            <span class="stage-place" id="scene-place">LAHORE CENTRE</span>
+          </div>
+          <p class="stage-eyebrow">THE AIR ABOVE YOUR CITY</p>
+          <h2 id="scene-condition">A little haze in the air</h2>
+          <p id="scene-summary" class="stage-summary">Live air quality and weather are loading.</p>
+          <div class="stage-readings">
+            <div class="stage-aqi">
+              <span class="stage-reading-label">Air quality index</span>
+              <div><strong id="scene-aqi">—</strong><span>/ 500 AQI</span></div>
+              <span id="scene-category" class="stage-category">Loading</span>
+            </div>
+            <div class="stage-temperature">
+              <span class="stage-reading-label">Temperature</span>
+              <strong id="scene-temperature">—</strong>
+              <span id="scene-weather-detail">Lahore · Pakistan</span>
+            </div>
+          </div>
+          <a class="stage-map-link" href="#map-section">Explore the Lahore map <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="stage-caption"><span id="scene-state-caption">ATMOSPHERE · LIVE</span><span>LAHORE, PAKISTAN</span></div>
+      </section>
+
+      <div class="stage-zone-bar">
+        <div>
+          <p class="control-label">Explore a Lahore zone</p>
+          <div id="scene-stations" class="scene-stations" aria-label="Quick select a Lahore zone"></div>
+        </div>
+        <p id="scene-preview-note" class="scene-preview-note">Scenario previews change the atmosphere only; forecast readings remain live.</p>
+      </div>
+
+      <section class="forecast-view card" aria-live="polite" aria-labelledby="weather-view-title">
+        <div class="forecast-view-heading">
+          <div>
+            <p class="card-kicker">CONDITIONS &amp; OUTLOOK</p>
+            <h2 id="weather-view-title">Right now in Lahore</h2>
+            <p id="weather-view-note" class="muted">Current conditions for the selected place.</p>
+          </div>
+          <span id="weather-view-badge" class="chip neutral">Live view</span>
+        </div>
+        <div id="weather-view-cards" class="weather-view-cards"></div>
+      </section>
+
+      <section class="air-metrics" aria-labelledby="air-metrics-title">
+        <div class="metrics-heading">
+          <div>
+            <p class="card-kicker">AT A GLANCE</p>
+            <h2 id="air-metrics-title">Air &amp; weather</h2>
+          </div>
+          <span id="metrics-location" class="metrics-location">Lahore Centre</span>
+        </div>
+        <div class="air-metrics-grid">
+          <article class="air-metric-card"><span class="metric-icon" aria-hidden="true">◉</span><span class="metric-label">PM2.5</span><strong id="scene-pm25">—</strong><small>µg/m³ · live feed</small></article>
+          <article class="air-metric-card unavailable"><span class="metric-icon" aria-hidden="true">◌</span><span class="metric-label">PM10</span><strong id="scene-pm10">—</strong><small>Not supplied by this feed</small></article>
+          <article class="air-metric-card"><span class="metric-icon" aria-hidden="true">↗</span><span class="metric-label">Wind</span><strong id="scene-wind">—</strong><small id="scene-wind-direction">Speed · km/h</small></article>
+          <article class="air-metric-card"><span class="metric-icon" aria-hidden="true">◍</span><span class="metric-label">Humidity</span><strong id="scene-humidity">—</strong><small>Relative humidity</small></article>
+          <article class="air-metric-card unavailable"><span class="metric-icon" aria-hidden="true">◎</span><span class="metric-label">Visibility</span><strong id="scene-visibility">—</strong><small>Not supplied by this feed</small></article>
+          <article class="air-metric-card health-metric"><span class="metric-icon" aria-hidden="true">✳</span><span class="metric-label">Outdoor guidance</span><strong id="scene-health">Loading…</strong><small>Based on the selected AQI</small></article>
+        </div>
+        <p id="metrics-preview-note" class="metrics-footnote" hidden>Simulated PM2.5 and AQI values are illustrative scenario previews, not live readings.</p>
+      </section>
     </section>
 
     <section class="grid dashboard-grid" aria-label="Lahore weather overview">

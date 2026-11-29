@@ -56,8 +56,159 @@ function orDash(val, suffix = '') {
   return (val !== null && val !== undefined) ? `${val}${suffix}` : '—';
 }
 
+const SCENARIOS = {
+  smog: { aqi: 410, pm25: 280, state: 'smog', condition: 'Heavy smog', summary: 'A simulated high-pollution scene with dense haze and reduced visibility.' },
+  haze: { aqi: 165, pm25: 75, state: 'haze', condition: 'Moderate haze', summary: 'A simulated hazy afternoon with softened light across the city.' },
+  clear: { aqi: 45, pm25: 12, state: 'clear', condition: 'Clear sunlight', summary: 'A simulated clear-sky scene with warm sunlight over Lahore.' },
+};
+
+let liveCurrent = null;
+let forecastPoints = [];
+let activeLocationSnapshot = null;
+let selectedLocationLabel = 'Lahore Centre';
+let selectedWeatherView = 'now';
+let selectedScenario = null;
+
+function categoryForAqi(aqi) {
+  if (aqi <= 50) return 'Good';
+  if (aqi <= 100) return 'Moderate';
+  if (aqi <= 150) return 'Unhealthy for sensitive groups';
+  if (aqi <= 200) return 'Unhealthy';
+  if (aqi <= 300) return 'Very unhealthy';
+  return 'Hazardous';
+}
+
+function windDirection(degrees) {
+  if (degrees === null || degrees === undefined || !Number.isFinite(Number(degrees))) return 'Direction unavailable';
+  return `${['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(Number(degrees) / 45) % 8]} direction`;
+}
+
+function sceneCurrent() {
+  return activeLocationSnapshot?.current || liveCurrent;
+}
+
+function createForecastCard(label, value, detail, tone = '') {
+  const card = document.createElement('article');
+  card.className = `weather-view-card${tone ? ` ${tone}` : ''}`;
+  const heading = document.createElement('span');
+  heading.className = 'weather-view-label';
+  heading.textContent = label;
+  const main = document.createElement('strong');
+  main.className = 'weather-view-value';
+  main.textContent = value;
+  const caption = document.createElement('span');
+  caption.className = 'weather-view-detail';
+  caption.textContent = detail;
+  card.append(heading, main, caption);
+  return card;
+}
+
+function renderWeatherScene() {
+  const current = sceneCurrent();
+  const scenario = selectedScenario ? SCENARIOS[selectedScenario] : null;
+  const aqi = scenario?.aqi ?? current?.aqi;
+  const hasAqi = aqi !== null && aqi !== undefined;
+  const category = !hasAqi ? 'Loading' : (scenario ? categoryForAqi(aqi) : (current.category || categoryForAqi(aqi)));
+  const state = scenario?.state || (!hasAqi ? 'haze' : aqi > 200 ? 'smog' : aqi > 100 ? 'haze' : 'clear');
+  const stage = document.querySelector('#weather-stage');
+  if (!stage) return;
+
+  stage.dataset.state = state;
+  setText('#scene-live-label', scenario ? 'SCENARIO PREVIEW' : 'LIVE CONDITIONS');
+  setText('#scene-place', (selectedLocationLabel || 'Lahore Centre').toUpperCase());
+  setText('#scene-condition', scenario?.condition || (
+    !hasAqi ? 'Lahore is coming into view' :
+      aqi > 200 ? 'A heavy layer over the city' :
+        aqi > 100 ? 'A little haze in the air' : 'A clearer day in Lahore'
+  ));
+  setText('#scene-summary', scenario?.summary || (
+    !hasAqi ? 'Live air quality and weather are loading.' :
+      aqi > 200 ? 'Polluted air is hanging over the city. Limit time outdoors where possible.' :
+        aqi > 100 ? 'Air quality is reduced. Sensitive groups should take extra care outdoors.' :
+          'Air quality is relatively clear. Enjoy the sunshine and check back for updates.'
+  ));
+  setText('#scene-aqi', !hasAqi ? '—' : String(aqi));
+  setText('#scene-category', category);
+  setText('#scene-temperature', current?.temperature_2m == null ? '—' : `${current.temperature_2m}°`);
+  setText('#scene-weather-detail', current?.wind_speed_10m == null
+    ? 'Lahore · Pakistan'
+    : `Wind ${current.wind_speed_10m} km/h · Lahore`);
+  setText('#scene-state-caption', `ATMOSPHERE · ${scenario ? 'PREVIEW' : 'LIVE'}`);
+  setText('#metrics-location', selectedLocationLabel || 'Lahore Centre');
+
+  const pm25 = scenario?.pm25 ?? current?.pm25;
+  setText('#scene-pm25', pm25 == null ? '—' : String(pm25));
+  setText('#scene-wind', current?.wind_speed_10m == null ? '—' : `${current.wind_speed_10m}`);
+  setText('#scene-wind-direction', current?.wind_speed_10m == null
+    ? 'Speed · km/h'
+    : `${windDirection(current.wind_direction_10m)} · km/h`);
+  setText('#scene-humidity', current?.relative_humidity_2m == null ? '—' : `${current.relative_humidity_2m}%`);
+  setText('#scene-health', !hasAqi ? 'Waiting for AQI' : adviceForAqi(aqi));
+  const health = document.querySelector('#scene-health');
+  if (health) health.dataset.severity = state;
+  const previewNote = document.querySelector('#metrics-preview-note');
+  if (previewNote) previewNote.hidden = !scenario;
+}
+
+function renderWeatherView() {
+  const container = document.querySelector('#weather-view-cards');
+  if (!container) return;
+  const current = sceneCurrent();
+  let cards = [];
+
+  document.querySelectorAll('.view-button').forEach((button) => {
+    const active = button.dataset.view === selectedWeatherView;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+
+  if (selectedWeatherView === '24h') {
+    setText('#weather-view-title', 'Next 24 hours');
+    setText('#weather-view-note', 'Hourly air-quality estimates for the selected location.');
+    setText('#weather-view-badge', 'Hourly forecast');
+    cards = forecastPoints.map((point) => createForecastCard(
+      `+${point.horizon_hours} hours`,
+      `AQI ${point.aqi}`,
+      `PM2.5 ${point.pm25} µg/m³ · ${point.category}`,
+      point.aqi > 200 ? 'forecast-card-smog' : point.aqi <= 50 ? 'forecast-card-clear' : ''
+    ));
+    if (!cards.length) cards = [createForecastCard('24-hour forecast', 'Unavailable', 'No hourly forecast data is available yet.')];
+  } else if (selectedWeatherView === '7day') {
+    const days = activeLocationSnapshot?.forecast_3d || [];
+    setText('#weather-view-title', '7-day outlook');
+    setText('#weather-view-note', 'The current model provides three daily predictions; days 4–7 are not available.');
+    setText('#weather-view-badge', days.length ? `${days.length} days modelled` : 'Waiting for forecast');
+    cards = days.map((day, index) => createForecastCard(
+      index === 0 ? 'Tomorrow' : fmtDate(day.date),
+      `AQI ${day.aqi}`,
+      `PM2.5 ${day.pm25} µg/m³ · ${day.category}`,
+      day.aqi > 200 ? 'forecast-card-smog' : day.aqi <= 50 ? 'forecast-card-clear' : ''
+    ));
+    cards.push(createForecastCard('Days 4–7', 'No data', 'The current prediction service returns a 3-day outlook.', 'forecast-card-unavailable'));
+  } else {
+    const scenario = selectedScenario ? SCENARIOS[selectedScenario] : null;
+    const aqi = scenario?.aqi ?? current?.aqi;
+    const pm25 = scenario?.pm25 ?? current?.pm25;
+    const hasAqi = aqi !== null && aqi !== undefined;
+    const category = !hasAqi ? 'Waiting for live data' : (scenario ? categoryForAqi(aqi) : (current.category || categoryForAqi(aqi)));
+    setText('#weather-view-title', `Right now in ${selectedLocationLabel || 'Lahore'}`);
+    setText('#weather-view-note', scenario
+      ? 'Scenario values are illustrative; the live feed and map data are unchanged.'
+      : 'Current conditions for the selected place.');
+    setText('#weather-view-badge', scenario ? 'Simulated preview' : 'Live view');
+    cards = [
+      createForecastCard('Air quality', !hasAqi ? '—' : `AQI ${aqi}`, category, scenario?.state || ''),
+      createForecastCard('PM2.5', pm25 == null ? '—' : `${pm25} µg/m³`, scenario ? 'Illustrative scenario value' : 'Current estimate'),
+      createForecastCard('Temperature', current?.temperature_2m == null ? '—' : `${current.temperature_2m}°C`, 'Current weather estimate'),
+      createForecastCard('Humidity', current?.relative_humidity_2m == null ? '—' : `${current.relative_humidity_2m}%`, 'Relative humidity'),
+    ];
+  }
+  container.replaceChildren(...cards);
+}
+
 // ── Current AQI card ────────────────────────────────────
 function renderCurrent(current) {
+  liveCurrent = current;
   const color = aqiColor(current.aqi);
   setText('#aqi', current.aqi);
   setText('#category', current.category);
@@ -72,10 +223,13 @@ function renderCurrent(current) {
   const gauge = document.querySelector('#aqi-gauge');
   gauge.style.width = `${Math.min(100, (current.aqi / 500) * 100)}%`;
   gauge.style.background = color;
+  renderWeatherScene();
+  renderWeatherView();
 }
 
 // ── 24h Forecast card ───────────────────────────────────
 function renderForecast(points) {
+  forecastPoints = points || [];
   const list = document.querySelector('#forecast');
   list.innerHTML = points.map((point) => `
     <li>
@@ -90,6 +244,7 @@ function renderForecast(points) {
     setText('#forecast-summary', `Worst: +${worst.horizon_hours}h · AQI ${worst.aqi}`);
   }
   drawForecastChart(points);
+  renderWeatherView();
 }
 
 function drawForecastChart(points) {
@@ -142,6 +297,23 @@ function renderStations(stations) {
       panMapAndFetch(lat, lon, label);
     });
   });
+
+  const quickList = document.querySelector('#scene-stations');
+  if (quickList) {
+    quickList.replaceChildren(...stations.map((station) => {
+      const button = document.createElement('button');
+      button.className = 'scene-station-button';
+      button.type = 'button';
+      button.textContent = station.name;
+      button.addEventListener('click', () => {
+        const lat = Number(station.latitude);
+        const lon = Number(station.longitude);
+        if (lahoreMap) panMapAndFetch(lat, lon, station.name);
+        else fetchLocationForecast(lat, lon, station.name);
+      });
+      return button;
+    }));
+  }
 }
 
 // ── Leaflet Whole-Lahore Map ────────────────────────────
@@ -480,11 +652,15 @@ function renderSavedLocations(currentKey) {
 }
 
 function renderLocationSnapshot(data) {
+  activeLocationSnapshot = data;
+  selectedLocationLabel = data.location.label || 'Lahore Centre';
   renderWeatherStrip(data.current, data.location.label);
   setText('#history-basis', data.basis || 'Next 3 days predicted from previous 15 days data.');
   renderForecast3d(data.forecast_3d);
   renderHistory15d(data.history_15d);
   drawHistory3dChart(data.history_15d, data.forecast_3d);
+  renderWeatherScene();
+  renderWeatherView();
 }
 
 function saveLocationSnapshot(key, data) {
@@ -589,6 +765,26 @@ function connectSocket() {
 // ── Refresh button ───────────────────────────────────────
 document.querySelector('#refresh').addEventListener('click', () => {
   loadInitial().catch(() => { statusEl.textContent = 'Refresh failed. Check the backend and try again.'; });
+});
+
+document.querySelectorAll('.scenario-button').forEach((button) => {
+  button.addEventListener('click', () => {
+    selectedScenario = selectedScenario === button.dataset.scenario ? null : button.dataset.scenario;
+    document.querySelectorAll('.scenario-button').forEach((scenarioButton) => {
+      const active = scenarioButton.dataset.scenario === selectedScenario;
+      scenarioButton.classList.toggle('active', active);
+      scenarioButton.setAttribute('aria-pressed', String(active));
+    });
+    renderWeatherScene();
+    renderWeatherView();
+  });
+});
+
+document.querySelectorAll('.view-button').forEach((button) => {
+  button.addEventListener('click', () => {
+    selectedWeatherView = button.dataset.view;
+    renderWeatherView();
+  });
 });
 
 // ── Boot ─────────────────────────────────────────────────
