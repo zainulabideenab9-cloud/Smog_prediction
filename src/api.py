@@ -17,6 +17,14 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from config import LAHORE_LATITUDE, LAHORE_LONGITUDE, PROJECT_ROOT, SOCKET_PUSH_INTERVAL_SECONDS
+from src.insights import (
+    alerts_payload,
+    aqi_payload,
+    history_payload,
+    model_info_payload,
+    planner_payload,
+    pollutants_payload,
+)
 from src.prediction_service import (
     current_payload,
     forecast_payload,
@@ -70,6 +78,45 @@ def forecast(hours: int = 24) -> dict:
 def stations() -> dict:
     """Return Lahore zones used by the dashboard map."""
     return stations_payload()
+
+
+@app.get("/history")
+def history_route(hours: int = 48) -> dict:
+    """Return recent observed PM2.5/AQI points (hours clamped to 6-168)."""
+    return history_payload(hours=hours)
+
+
+@app.get("/pollutants")
+def pollutants_route() -> dict:
+    """Return latest pollutant and weather values from the data frame."""
+    return pollutants_payload()
+
+
+@app.get("/alerts")
+def alerts_route() -> dict:
+    """Return read-only threshold alerts for the current forecast."""
+    return alerts_payload()
+
+
+@app.get("/model-info")
+def model_info_route() -> dict:
+    """Return model transparency info from the saved metrics report."""
+    return model_info_payload()
+
+
+@app.get("/aqi")
+def aqi_route(pm25: float) -> dict:
+    """Convert a what-if PM2.5 value to AQI and category."""
+    try:
+        return aqi_payload(pm25)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/planner")
+def planner_route() -> dict:
+    """Return an outdoor-activity planner derived from the forecast."""
+    return planner_payload()
 
 
 @app.get("/location-forecast")

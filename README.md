@@ -142,3 +142,22 @@ python -m src.alerts
 ---
 
 **LahoreSmog — because “AQI is bad today” is too late. Predict it earlier.**
+
+---
+
+## Cinematic insights upgrade
+
+The web app keeps its interactive Lahore map, click-a-place location forecast, weather scene, saved locations, and 15-day history with 3-day prediction, and adds a dark cinematic theme plus an Insights section: hourly history chart (24h/48h/7 days), pollutant and weather tiles, a smog alert banner, an outdoor planner with score, a PM2.5 what-if simulator, a model transparency panel, and forecast JSON/CSV export.
+
+New read-only API endpoints (existing endpoints, including `/location-forecast`, keep their shapes):
+
+| Endpoint | Returns |
+|---|---|
+| `GET /history?hours=48` | Recent observed PM2.5/AQI points (hours clamped to 6-168) |
+| `GET /pollutants` | Latest pollutant and weather values (null when unavailable) |
+| `GET /alerts` | Forecast alerts at or above AQI 101, most severe first |
+| `GET /model-info` | Best model, RMSE, and persistence skill per horizon; states when forecasts use the persistence fallback |
+| `GET /aqi?pm25=120` | What-if PM2.5 to AQI/category conversion (422 for negative values) |
+| `GET /planner` | Best/worst forecast windows, outdoor score, and activity verdicts |
+
+FastAPI is pinned to 0.115.6 in `requirements.txt` and `api/requirements.txt` for deployment compatibility. Run the full test suite with `python -m unittest discover -s tests`. See `CHANGELOG_UPGRADE.md` for details and honest limitations.

@@ -23,6 +23,7 @@
         <a href="#map-section">Explore map</a>
         <a href="#forecast-3d-cards">3-day outlook</a>
         <a href="#history-forecast-section">History</a>
+        <a href="#insights-section">Insights</a>
       </nav>
       <div class="topbar-actions">
         <span id="status" class="status-pill"><span class="status-dot"></span>Connecting…</span>
@@ -151,6 +152,11 @@
       </section>
     </section>
 
+    <section id="alert-banner" class="alert-banner" hidden aria-live="polite">
+      <strong>Smog alert</strong>
+      <span id="alert-text"></span>
+    </section>
+
     <section class="grid dashboard-grid" aria-label="Lahore weather overview">
       <article class="card current-card">
         <div class="card-head">
@@ -183,6 +189,10 @@
         </div>
         <canvas id="forecast-chart" width="640" height="260" aria-label="Live current AQI and 24-hour forecast line chart"></canvas>
         <ul id="forecast" class="forecast"></ul>
+        <div class="export-row">
+          <button id="export-json" type="button" class="ghost-button">Download JSON</button>
+          <button id="export-csv" type="button" class="ghost-button">Download CSV</button>
+        </div>
       </article>
     </section>
 
@@ -277,6 +287,86 @@
           </table>
         </div>
       </details>
+    </section>
+
+    <section id="insights-section" class="insights-section" aria-label="Air quality insights">
+      <div class="insights-heading">
+        <p class="card-kicker">INSIGHTS</p>
+        <h2>Plan around the smog</h2>
+        <p class="muted">Hourly history, pollutants, an outdoor planner, a what-if simulator and model transparency &mdash; all from the same live backend.</p>
+      </div>
+      <div class="grid insights-grid">
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">HOURLY HISTORY</p>
+              <h2>Recent hours</h2>
+            </div>
+            <span class="chip neutral">Observed</span>
+          </div>
+          <div class="toggle-row" role="group" aria-label="Hourly history range">
+            <button type="button" class="toggle-button" data-hours="24">24h</button>
+            <button type="button" class="toggle-button active" data-hours="48">48h</button>
+            <button type="button" class="toggle-button" data-hours="168">7 days</button>
+          </div>
+          <canvas id="hourly-history-chart" width="640" height="260" aria-label="Hourly history AQI chart"></canvas>
+          <p id="hourly-history-note" class="muted">Loading hourly history&hellip;</p>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">OUTDOOR PLANNER</p>
+              <h2>Best window to go out</h2>
+            </div>
+            <span id="planner-best" class="chip neutral">Planning&hellip;</span>
+          </div>
+          <div class="score-wrap">
+            <div id="planner-score" class="score-ring" aria-label="Outdoor score"><span id="planner-score-value">&mdash;</span></div>
+            <p id="planner-recommendation" class="advice">Loading planner&hellip;</p>
+          </div>
+          <ul id="planner-activities" class="activities"></ul>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">POLLUTANTS &amp; WEATHER</p>
+              <h2>Latest hour in detail</h2>
+            </div>
+            <span class="chip neutral">Modelled</span>
+          </div>
+          <div id="pollutant-tiles" class="tiles" aria-label="Pollutant values"></div>
+          <div id="weather-tiles" class="tiles" aria-label="Weather values"></div>
+          <p class="muted">Modelled estimates from Open-Meteo. Dashes mean the source value is unavailable.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">WHAT-IF SIMULATOR</p>
+              <h2>PM2.5 to AQI</h2>
+            </div>
+            <span class="chip neutral">Try a value</span>
+          </div>
+          <label class="slider-label" for="whatif-slider">PM2.5: <strong id="whatif-pm25">120 ug/m3</strong></label>
+          <input id="whatif-slider" type="range" min="0" max="500" step="1" value="120" aria-label="What-if PM2.5 value">
+          <p class="whatif-result"><strong id="whatif-aqi">AQI &mdash;</strong> <span id="whatif-category" class="chip neutral">Move the slider</span></p>
+          <p id="whatif-advice" class="advice">The simulator uses the same PM2.5-to-AQI scale as the backend.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">MODEL TRANSPARENCY</p>
+              <h2>How the forecast scores</h2>
+            </div>
+            <span id="model-badge" class="chip neutral">Checking&hellip;</span>
+          </div>
+          <ul id="model-horizons" class="model-list"></ul>
+          <p id="model-note" class="muted">Loading model info&hellip;</p>
+        </article>
+      </div>
     </section>
   </main>
   <script

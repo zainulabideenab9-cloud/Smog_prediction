@@ -773,6 +773,9 @@ async function loadInitial() {
   // Load default location (Lahore Centre) on startup
   fetchLocationForecast(31.5204, 74.3587, 'Lahore Centre');
 
+  // Cinematic insights (alerts, planner, pollutants, model panel, hourly history)
+  loadInsights();
+
   statusEl.textContent = 'Backend data loaded.';
 }
 
@@ -840,3 +843,244 @@ loadInitial()
   .catch(() => {
     statusEl.textContent = 'Backend data is not ready. Run the data fetch and modelling commands first.';
   });
+
+// ── Cinematic insights ───────────────────────────────────
+// Alerts banner, hourly history, outdoor planner, pollutant tiles,
+// what-if simulator, model transparency and forecast export.
+// Each loader fails soft so one endpoint never blanks the page.
+async function fetchJsonSafe(url) {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    return await response.json();
+  } catch (_error) {
+    return null;
+  }
+}
+
+function renderAlertsBanner(payload) {
+  const banner = document.querySelector('#alert-banner');
+  if (!banner) return;
+  if (!payload || !payload.alerts || !payload.alerts.length) {
+    banner.hidden = true;
+    return;
+  }
+  const top = payload.alerts[0];
+  setText('#alert-text', `${top.message}. ${payload.alerts.length} forecast alert(s) at or above AQI ${payload.threshold}.`);
+  banner.hidden = false;
+}
+
+function drawHourlyHistoryChart(points) {
+  const canvas = document.querySelector('#hourly-history-chart');
+  if (!canvas || !points.length) return;
+  const ctx = canvas.getContext('2d');
+  const width = canvas.width;
+  const height = canvas.height;
+  const padding = 38;
+  const maxAqi = Math.max(300, ...points.map((point) => point.aqi));
+  const xFor = (index) => padding + (index / Math.max(1, points.length - 1)) * (width - padding * 2);
+  const yFor = (aqi) => height - padding - (aqi / maxAqi) * (height - padding * 2);
+  ctx.clearRect(0, 0, width, height);
+  ctx.strokeStyle = 'rgba(127,140,150,.35)';
+  ctx.lineWidth = 1;
+  [101, 151, 300].forEach((aqi) => {
+    const y = yFor(aqi);
+    ctx.beginPath();
+    ctx.setLineDash(aqi === 300 ? [] : [5, 5]);
+    ctx.moveTo(padding, y);
+    ctx.lineTo(width - padding, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#8a97a3';
+    ctx.fillText(String(aqi), 6, y + 4);
+  });
+  ctx.strokeStyle = aqiColor(Math.max(...points.map((point) => point.aqi)));
+  ctx.lineWidth = 3;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  points.forEach((point, index) => {
+    if (index === 0) ctx.moveTo(xFor(index), yFor(point.aqi));
+    else ctx.lineTo(xFor(index), yFor(point.aqi));
+  });
+  ctx.stroke();
+  points.forEach((point, index) => {
+    ctx.fillStyle = aqiColor(point.aqi);
+    ctx.beginPath();
+    ctx.arc(xFor(index), yFor(point.aqi), points.length > 24 ? 2 : 4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+async function loadHourlyHistory(hours) {
+  const payload = await fetchJsonSafe(`/history?hours=${hours}`);
+  if (!payload || !payload.points) {
+    setText('#hourly-history-note', 'Hourly history is unavailable right now.');
+    return;
+  }
+  drawHourlyHistoryChart(payload.points);
+  if (payload.points.length) {
+    const first = payload.points[0];
+    const last = payload.points[payload.points.length - 1];
+    setText('#hourly-history-note', `${payload.points.length} hourly points · ${first.timestamp} to ${last.timestamp}`);
+  } else {
+    setText('#hourly-history-note', 'No hourly history points returned.');
+  }
+}
+
+function renderPlannerCard(payload) {
+  if (!payload) {
+    setText('#planner-recommendation', 'Planner is unavailable right now.');
+    return;
+  }
+  setText('#planner-recommendation', payload.recommendation);
+  setText('#planner-score-value', payload.outdoor_score);
+  const ring = document.querySelector('#planner-score');
+  if (ring) ring.style.setProperty('--score', payload.outdoor_score);
+  if (payload.best_window) {
+    setText('#planner-best', `Best +${payload.best_window.horizon_hours}h · AQI ${payload.best_window.aqi}`);
+  }
+  const list = document.querySelector('#planner-activities');
+  if (list) {
+    list.innerHTML = (payload.activities || []).map((activity) => `
+      <li><span>${activity.name}</span><span>${activity.verdict}</span></li>
+    `).join('');
+  }
+}
+
+function insightTileHtml(label, value, unit) {
+  const shown = value === null || value === undefined ? '—' : value;
+  return `<div class="tile"><div class="tile-label">${label}</div><div class="tile-value">${shown} <span class="tile-unit">${shown === '—' ? '' : unit}</span></div></div>`;
+}
+
+function renderPollutantTiles(payload) {
+  if (!payload) return;
+  const labels = {
+    pm10: 'PM10',
+    carbon_monoxide: 'Carbon monoxide',
+    nitrogen_dioxide: 'Nitrogen dioxide',
+    sulphur_dioxide: 'Sulphur dioxide',
+    ozone: 'Ozone',
+    temperature_2m: 'Temperature',
+    relative_humidity_2m: 'Humidity',
+    wind_speed_10m: 'Wind speed',
+    wind_direction_10m: 'Wind direction',
+    precipitation: 'Precipitation',
+    surface_pressure: 'Pressure',
+  };
+  const pollutantsEl = document.querySelector('#pollutant-tiles');
+  const weatherEl = document.querySelector('#weather-tiles');
+  if (pollutantsEl) {
+    pollutantsEl.innerHTML = Object.entries(payload.pollutants || {})
+      .map(([key, value]) => insightTileHtml(labels[key] || key, value, (payload.units || {})[key] || ''))
+      .join('');
+  }
+  if (weatherEl) {
+    weatherEl.innerHTML = Object.entries(payload.weather || {})
+      .map(([key, value]) => insightTileHtml(labels[key] || key, value, (payload.units || {})[key] || ''))
+      .join('');
+  }
+}
+
+function renderModelPanel(payload) {
+  if (!payload) {
+    setText('#model-note', 'Model info is unavailable right now.');
+    return;
+  }
+  const badge = document.querySelector('#model-badge');
+  if (badge) {
+    badge.textContent = payload.model_loaded ? 'Model-backed' : 'Persistence fallback';
+    badge.style.background = payload.model_loaded ? '#15803d' : '#ca8a04';
+    badge.style.color = '#ffffff';
+  }
+  setText('#model-note', payload.note);
+  const list = document.querySelector('#model-horizons');
+  if (list) {
+    list.innerHTML = Object.entries(payload.horizons || {}).map(([horizon, info]) => `
+      <li>
+        <span class="horizon">${horizon}</span>
+        <span>${info.best_model || '—'}</span>
+        <span>RMSE ${info.rmse ?? '—'}</span>
+        <span>Skill ${info.skill_vs_persistence ?? '—'}</span>
+      </li>
+    `).join('');
+  }
+}
+
+let whatIfTimer = null;
+async function updateWhatIfSim() {
+  const slider = document.querySelector('#whatif-slider');
+  if (!slider) return;
+  const pm25 = slider.value;
+  setText('#whatif-pm25', `${pm25} ug/m3`);
+  const payload = await fetchJsonSafe(`/aqi?pm25=${encodeURIComponent(pm25)}`);
+  if (!payload) {
+    setText('#whatif-aqi', 'AQI —');
+    setText('#whatif-advice', 'Simulator is unavailable right now; the backend AQI endpoint did not respond.');
+    return;
+  }
+  setText('#whatif-aqi', `AQI ${payload.aqi}`);
+  const chip = document.querySelector('#whatif-category');
+  if (chip) {
+    chip.textContent = payload.category;
+    chip.style.background = aqiColor(payload.aqi);
+    chip.style.color = '#ffffff';
+  }
+  setText('#whatif-advice', adviceForAqi(payload.aqi));
+}
+
+function downloadInsightsFile(name, content, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+async function loadInsights() {
+  const [alerts, planner, pollutants, modelInfo] = await Promise.all([
+    fetchJsonSafe('/alerts'),
+    fetchJsonSafe('/planner'),
+    fetchJsonSafe('/pollutants'),
+    fetchJsonSafe('/model-info'),
+  ]);
+  renderAlertsBanner(alerts);
+  renderPlannerCard(planner);
+  renderPollutantTiles(pollutants);
+  renderModelPanel(modelInfo);
+  loadHourlyHistory(48);
+  updateWhatIfSim();
+}
+
+document.querySelectorAll('.toggle-button[data-hours]').forEach((button) => {
+  button.addEventListener('click', () => {
+    document.querySelectorAll('.toggle-button[data-hours]').forEach((item) => item.classList.remove('active'));
+    button.classList.add('active');
+    loadHourlyHistory(button.dataset.hours);
+  });
+});
+
+const whatIfSlider = document.querySelector('#whatif-slider');
+if (whatIfSlider) {
+  whatIfSlider.addEventListener('input', () => {
+    window.clearTimeout(whatIfTimer);
+    whatIfTimer = window.setTimeout(updateWhatIfSim, 160);
+  });
+}
+
+const exportJsonButton = document.querySelector('#export-json');
+if (exportJsonButton) {
+  exportJsonButton.addEventListener('click', () => {
+    downloadInsightsFile('lahoresmog-forecast.json', JSON.stringify({ forecast: forecastPoints }, null, 2), 'application/json');
+  });
+}
+
+const exportCsvButton = document.querySelector('#export-csv');
+if (exportCsvButton) {
+  exportCsvButton.addEventListener('click', () => {
+    const rows = ['timestamp,horizon_hours,pm25,aqi,category'];
+    forecastPoints.forEach((point) => rows.push(`${point.timestamp},${point.horizon_hours},${point.pm25},${point.aqi},${point.category}`));
+    downloadInsightsFile('lahoresmog-forecast.csv', rows.join('\n'), 'text/csv');
+  });
+}
