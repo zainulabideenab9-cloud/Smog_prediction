@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" role="img" aria-label="Stylised 3D Lahore skyline with smog layers">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#dff7ff"/>
+      <stop offset=".48" stop-color="#9fd8e8"/>
+      <stop offset="1" stop-color="#f4c98b"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".92"/>
+      <stop offset="1" stop-color="#bfe9ff" stop-opacity=".28"/>
+    </linearGradient>
+    <linearGradient id="buildingA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#31566b"/>
+      <stop offset="1" stop-color="#122b3a"/>
+    </linearGradient>
+    <linearGradient id="buildingB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5d7f8d"/>
+      <stop offset="1" stop-color="#203f52"/>
+    </linearGradient>
+    <linearGradient id="smog" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset=".25" stop-color="#ffffff" stop-opacity=".62"/>
+      <stop offset=".55" stop-color="#d9c7a8" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+  </defs>
+  <rect width="900" height="420" rx="36" fill="url(#sky)"/>
+  <circle cx="720" cy="88" r="58" fill="#fff3bf" opacity=".9"/>
+  <circle cx="720" cy="88" r="92" fill="#ffffff" opacity=".18"/>
+  <g opacity=".78">
+    <ellipse cx="180" cy="112" rx="150" ry="34" fill="url(#smog)" filter="url(#soft)"/>
+    <ellipse cx="560" cy="154" rx="230" ry="42" fill="url(#smog)" filter="url(#soft)"/>
+    <ellipse cx="760" cy="205" rx="190" ry="36" fill="url(#smog)" filter="url(#soft)"/>
+  </g>
+  <g transform="translate(70 255)">
+    <polygon points="0,80 80,42 160,80 80,118" fill="#8fb7c4" opacity=".55"/>
+    <polygon points="0,80 80,118 80,145 0,108" fill="#527d8f" opacity=".65"/>
+    <polygon points="160,80 80,118 80,145 160,108" fill="#31566b" opacity=".72"/>
+  </g>
+  <g fill="url(#buildingB)" opacity=".82">
+    <path d="M70 330V220h54v110zM140 330V190h62v140zM220 330V235h48v95zM650 330V205h58v125zM724 330V240h46v90z"/>
+  </g>
+  <g fill="url(#buildingA)">
+    <path d="M95 345V255h70v90zM185 345V215h74v130zM285 345V270h58v75zM610 345V230h76v115zM705 345V275h62v70z"/>
+  </g>
+  <g fill="#f7fbff" opacity=".72">
+    <path d="M112 278h12v12h-12zM136 278h12v12h-12zM112 306h12v12h-12zM205 240h13v13h-13zM231 240h13v13h-13zM205 272h13v13h-13zM231 272h13v13h-13zM632 255h13v13h-13zM658 255h13v13h-13zM632 287h13v13h-13zM658 287h13v13h-13z"/>
+  </g>
+  <g transform="translate(430 120)">
+    <path d="M54 225V78h20v147z" fill="#203f52"/>
+    <path d="M48 82h32l-16-62z" fill="#31566b"/>
+    <path d="M60 92h8v120h-8z" fill="#dff7ff" opacity=".75"/>
+    <path d="M42 225h44v12H42z" fill="#122b3a"/>
+  </g>
+  <g transform="translate(520 205)">
+    <path d="M10 140v-54h20v-24h10v24h18v54zM0 86h86v54H0z" fill="#203f52"/>
+    <path d="M28 86c0-34 42-34 42 0zM4 82c0-24 16-24 16 0zM70 82c0-24 16-24 16 0z" fill="#31566b"/>
+    <path d="M12 139v-28h10v28M38 140v-28h11v28M64 139v-28h10v28" fill="#dff7ff" opacity=".7"/>
+  </g>
+  <g>
+    <rect x="118" y="86" width="170" height="76" rx="20" fill="url(#glass)" stroke="#ffffff" stroke-opacity=".55"/>
+    <circle cx="152" cy="124" r="18" fill="#f59e0b"/>
+    <path d="M185 112h70M185 132h48" stroke="#31566b" stroke-width="9" stroke-linecap="round" opacity=".65"/>
+    <rect x="630" y="72" width="150" height="66" rx="18" fill="url(#glass)" stroke="#ffffff" stroke-opacity=".5"/>
+    <path d="M660 112c18-24 34 8 52-14 12-15 28-4 38 8" fill="none" stroke="#0f766e" stroke-width="8" stroke-linecap="round"/>
+  </g>
+  <path d="M0 356c140-26 230 12 360-8s240-18 360 4 140 10 180 2v66H0z" fill="#0f2b3a" opacity=".9"/>
+</svg>

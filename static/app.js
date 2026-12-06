@@ -1170,3 +1170,34 @@ if (mobileAqiCategory) mobileAqiCategory.textContent = document.querySelector('#
 
 // Accessible keyboard focus and reduced-motion are handled in CSS; update guidance after first fetch.
 if (liveCurrent) updateGuidance();
+
+// 3D stage enhancement: subtle pointer tilt and AQI orb sync.
+const stage3d = document.querySelector('.weather-stage-3d');
+const orbValue = document.querySelector('#aqi-orb-value');
+const sceneAqiForOrb = document.querySelector('#scene-aqi');
+function syncAqiOrb() {
+  if (!orbValue || !sceneAqiForOrb) return;
+  const value = sceneAqiForOrb.textContent || '—';
+  orbValue.textContent = value;
+  const numeric = Number(value);
+  if (stage3d && Number.isFinite(numeric)) {
+    stage3d.style.setProperty('--aqi-progress', String(Math.max(0, Math.min(1, numeric / 500))));
+  }
+}
+if (sceneAqiForOrb && typeof MutationObserver !== 'undefined') {
+  new MutationObserver(syncAqiOrb).observe(sceneAqiForOrb, { childList: true, characterData: true, subtree: true });
+}
+syncAqiOrb();
+if (stage3d && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  stage3d.addEventListener('pointermove', (event) => {
+    const rect = stage3d.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width - .5;
+    const y = (event.clientY - rect.top) / rect.height - .5;
+    stage3d.style.setProperty('--tilt-y', `${(x * 5).toFixed(2)}deg`);
+    stage3d.style.setProperty('--tilt-x', `${(-y * 4).toFixed(2)}deg`);
+  });
+  stage3d.addEventListener('pointerleave', () => {
+    stage3d.style.setProperty('--tilt-x', '0deg');
+    stage3d.style.setProperty('--tilt-y', '0deg');
+  });
+}

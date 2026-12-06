@@ -69,7 +69,9 @@
         </div>
       </div>
 
-      <section id="weather-stage" class="weather-stage" data-state="haze" aria-label="Lahore atmospheric scene">
+      <section id="weather-stage" class="weather-stage weather-stage-3d" data-state="haze" aria-label="Lahore atmospheric scene">
+        <img class="stage-3d-asset" src="/static/assets/lahore-3d-scene.svg" alt="" aria-hidden="true" loading="eager" decoding="async">
+        <div class="stage-depth-orbs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         <div class="stage-atmosphere" aria-hidden="true">
           <div class="stage-sun"></div>
           <div class="stage-cloud stage-cloud-one"></div>
@@ -103,6 +105,10 @@
           <h2 id="scene-condition">A little haze in the air</h2>
           <p id="scene-summary" class="stage-summary">Live air quality and weather are loading.</p>
           <div class="stage-readings">
+            <div class="aqi-orb-card" aria-hidden="true">
+              <img src="/static/assets/aqi-orb.svg" alt="" loading="eager" decoding="async">
+              <span><strong id="aqi-orb-value">—</strong><small>AQI orb</small></span>
+            </div>
             <div class="stage-aqi">
               <span class="stage-reading-label">Air quality index</span>
               <div><strong id="scene-aqi">—</strong><span>/ 500 AQI</span></div>
@@ -115,6 +121,9 @@
             </div>
           </div>
           <a class="stage-map-link" href="#map-section">Explore the Lahore map <span aria-hidden="true">↗</span></a>
+          <div class="stage-3d-chips" aria-hidden="true">
+            <span>PM2.5 depth</span><span>Live AQI orb</span><span>3D Lahore scene</span>
+          </div>
         </div>
         <div class="stage-caption"><span id="scene-state-caption">ATMOSPHERE · LIVE</span><span>LAHORE, PAKISTAN</span></div>
       </section>

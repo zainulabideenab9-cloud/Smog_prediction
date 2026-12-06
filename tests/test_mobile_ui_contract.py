@@ -32,3 +32,14 @@ def test_existing_fastapi_pin_is_preserved():
     for relative in ("requirements.txt", "api/requirements.txt"):
         requirements = (ROOT / relative).read_text()
         assert "fastapi==0.115.6" in requirements
+
+def test_3d_assets_are_wired_into_stage():
+    html = (ROOT / "static/index.html").read_text(encoding="utf-8")
+    css = (ROOT / "static/styles.css").read_text(encoding="utf-8")
+    js = (ROOT / "static/app.js").read_text(encoding="utf-8")
+    assert "/static/assets/lahore-3d-scene.svg" in html
+    assert "/static/assets/aqi-orb.svg" in html
+    assert (ROOT / "static/assets/lahore-3d-scene.svg").exists()
+    assert (ROOT / "static/assets/aqi-orb.svg").exists()
+    assert "weather-stage-3d" in css
+    assert "syncAqiOrb" in js
