@@ -43,3 +43,19 @@ def test_3d_assets_are_wired_into_stage():
     assert (ROOT / "static/assets/aqi-orb.svg").exists()
     assert "weather-stage-3d" in css
     assert "syncAqiOrb" in js
+
+
+
+def test_v6_premium_depth_layers_and_mobile_safeguards():
+    html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+    css = (ROOT / "static" / "styles.css").read_text(encoding="utf-8")
+
+    assert 'class="stage-glass-layers" aria-hidden="true"' in html
+    assert 'class="stage-horizon-plane"' in html
+    assert "stage-glass-ribbon" in css
+    assert "stage-glass-ring" in css
+    assert "stage-glass-shard" in css
+    assert "@keyframes smog-drift" in css
+    assert "@media (max-width: 380px)" in css
+    assert "@media (prefers-reduced-motion: reduce)" in css
+    assert "overflow-wrap: anywhere" in css
