@@ -33,6 +33,13 @@
       </div>
     </header>
 
+    <div class="mobile-aqi-bar" role="status" aria-live="polite">
+      <span class="mobile-aqi-label">LAHORE AQI</span>
+      <strong id="mobile-aqi-value">—</strong>
+      <span id="mobile-aqi-category">Loading</span>
+      <button id="share-summary" type="button" class="share-button" aria-label="Copy air quality summary">Share</button>
+    </div>
+
     <section id="overview" class="page-intro">
       <div>
         <p class="eyebrow"><span class="eyebrow-dot"></span>LAHORE, PAKISTAN <span class="intro-separator">/</span> <time id="current-date">LIVE CITY UPDATE</time></p>
@@ -167,13 +174,33 @@
           <span id="category" class="chip">Loading…</span>
         </div>
         <div class="aqi-reading"><p id="aqi" class="big">—</p><span class="aqi-scale">/ 500</span></div>
-        <p id="pm25" class="metric"></p>
+        <p id="pm25" class="metric"></p>\n        <p class="muted explainer">AQI is a category scale for air pollution. PM2.5 is fine particle pollution measured in µg/m³.</p>
         <div class="gauge" aria-label="AQI gauge">
           <div id="aqi-gauge" class="gauge-fill"></div>
         </div>
         <div class="gauge-labels"><span>Good</span><span>Moderate</span><span>Unhealthy</span><span>Hazardous</span></div>
         <p id="health-advice" class="advice">Loading health guidance…</p>
         <div class="data-caption"><p id="updated" class="muted"></p><p id="source" class="muted"></p></div>
+      </article>
+
+      <article class="card guidance-card" aria-labelledby="guidance-title">
+        <div class="card-head">
+          <div>
+            <p class="card-kicker">PERSONALISED GUIDANCE</p>
+            <h2 id="guidance-title">What should I do today?</h2>
+          </div>
+          <span class="chip neutral">AQI-based</span>
+        </div>
+        <label class="persona-label" for="persona-select">Choose who this advice is for</label>
+        <select id="persona-select" class="persona-select">
+          <option value="general">General</option>
+          <option value="child">Child</option>
+          <option value="asthma">Asthma / sensitive</option>
+          <option value="worker">Outdoor worker</option>
+          <option value="exercise">Exercise</option>
+        </select>
+        <p id="persona-advice" class="advice" aria-live="polite">Personalised advice will appear when current AQI loads.</p>
+        <p id="mask-advice" class="muted">Mask and outdoor recommendations will update with AQI.</p>
       </article>
 
       <article id="hourly-outlook" class="card forecast-card">
@@ -321,7 +348,7 @@
             </div>
             <span id="planner-best" class="chip neutral">Planning&hellip;</span>
           </div>
-          <div class="score-wrap">
+          <p class="muted explainer">Planner score is a simple 0–100 guide based on forecast air quality; it is not a medical safety rating.</p>\n          <div class="score-wrap">
             <div id="planner-score" class="score-ring" aria-label="Outdoor score"><span id="planner-score-value">&mdash;</span></div>
             <p id="planner-recommendation" class="advice">Loading planner&hellip;</p>
           </div>
@@ -369,6 +396,12 @@
       </div>
     </section>
   </main>
+  <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+    <a href="#overview"><span aria-hidden="true">⌂</span><span>Home</span></a>
+    <a href="#map-section"><span aria-hidden="true">⌖</span><span>Map</span></a>
+    <a href="#history-forecast-section"><span aria-hidden="true">▤</span><span>History</span></a>
+    <a href="#insights-section"><span aria-hidden="true">✦</span><span>Insights</span></a>
+  </nav>
   <script
     src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     crossorigin=""

@@ -1422,3 +1422,111 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
     transition-duration: .01ms !important;
   }
 }
+
+
+/* LahoreSmog mobile v4 refinements */
+html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+body { overflow-x: hidden; }
+img, svg, canvas, video { max-width: 100%; }
+button, a, input, select, summary { -webkit-tap-highlight-color: transparent; }
+button, .site-nav a, .mobile-bottom-nav a { touch-action: manipulation; }
+:focus-visible {
+  outline: 3px solid #0b6fbd;
+  outline-offset: 3px;
+  border-radius: 5px;
+}
+.explainer { font-size: .82rem; line-height: 1.55; margin: 8px 0 12px; }
+.guidance-card { min-width: 0; }
+.persona-label { display: block; color: #344650; font-weight: 750; font-size: .84rem; margin: 8px 0; }
+.persona-select {
+  width: 100%; min-height: 46px; border: 1px solid #b8c8cc; border-radius: 12px;
+  padding: 10px 12px; background: #fff; color: #1b2b35; font: inherit; font-weight: 650;
+}
+.share-button {
+  border: 1px solid rgba(255,255,255,.38); color: #fff; background: rgba(10,35,48,.78);
+  border-radius: 10px; min-height: 40px; padding: 8px 13px; font-weight: 800;
+}
+.mobile-aqi-bar, .mobile-bottom-nav { display: none; }
+.card, .air-metric-card, .weather-stat, .forecast-view { min-width: 0; }
+canvas { display: block; width: 100%; height: auto; }
+.lahore-map { width: 100%; max-width: 100%; }
+.table-scroll { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+button, select, input { font: inherit; }
+button { min-height: 42px; }
+.status-pill { white-space: normal; }
+
+@media (max-width: 760px) {
+  html { scroll-padding-top: 106px; }
+  .shell { width: min(100% - 28px, 640px); padding: 12px 0 104px; }
+  .topbar { min-height: 54px; padding-bottom: 10px; gap: 10px; flex-wrap: wrap; }
+  .brand-mark { width: 36px; height: 36px; }
+  .brand-copy small { font-size: .66rem; }
+  .site-nav { display: none; }
+  .topbar-actions { margin-left: auto; gap: 7px; }
+  .status-pill { max-width: 120px; font-size: .68rem; line-height: 1.2; }
+  .refresh-button { min-height: 42px; padding: 8px 11px; }
+  .mobile-aqi-bar {
+    display: flex; position: sticky; top: 0; z-index: 1000; align-items: center; gap: 9px;
+    margin: 0 -14px; padding: 9px 14px; min-height: 54px;
+    background: rgba(12, 31, 43, .96); color: #fff; box-shadow: 0 5px 18px rgba(9,25,35,.18);
+    backdrop-filter: blur(12px);
+  }
+  .mobile-aqi-label { font-size: .62rem; letter-spacing: .08em; font-weight: 850; color: #c6d7dc; }
+  #mobile-aqi-value { font-size: 1.35rem; line-height: 1; }
+  #mobile-aqi-category { font-size: .76rem; font-weight: 700; color: #e2edef; flex: 1; }
+  .share-button { min-height: 38px; padding: 6px 10px; }
+  .page-intro { padding: 24px 0 18px; align-items: flex-start; flex-direction: column; gap: 8px; }
+  h1 { font-size: clamp(1.85rem, 8vw, 2.45rem); }
+  .subtitle { font-size: .92rem; line-height: 1.55; }
+  .weather-controls { display: grid; grid-template-columns: 1fr; gap: 13px; }
+  .scenario-options, .view-options { display: flex; flex-wrap: wrap; gap: 7px; }
+  .scenario-button, .view-button { min-height: 44px; }
+  .weather-stage { min-height: 470px; }
+  .stage-content { padding: 24px 20px 54px; }
+  .stage-readings { gap: 16px; flex-wrap: wrap; }
+  .stage-aqi strong { font-size: clamp(2.6rem, 12vw, 4rem); }
+  .stage-zone-bar { display: block; }
+  .scene-stations { display: flex; overflow-x: auto; max-width: calc(100vw - 44px); padding: 5px 0 10px; }
+  .scene-preview-note { font-size: .75rem; }
+  .forecast-view, .air-metrics, .card { padding: 18px; }
+  .air-metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-grid, .insights-grid { grid-template-columns: minmax(0, 1fr); }
+  .aqi-reading .big { font-size: 4rem; }
+  .forecast-card-status { align-items: flex-start; }
+  #forecast-chart, #history-3d-chart, #hourly-history-chart { width: 100%; height: auto; }
+  .map-section { overflow: hidden; }
+  .lahore-map { height: min(68vh, 430px); min-height: 300px; }
+  .weather-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .history-section .card-head { align-items: flex-start; }
+  .history-badge, #history-badge { max-width: 125px; white-space: normal; text-align: center; }
+  .forecast-3d-grid { grid-template-columns: minmax(0, 1fr); }
+  .insights-heading { padding: 24px 0 16px; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .model-list li { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .mobile-bottom-nav {
+    display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; z-index: 1100;
+    bottom: 0; left: 0; right: 0; padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
+    background: rgba(255,255,255,.97); border-top: 1px solid #dce5e8;
+    box-shadow: 0 -7px 24px rgba(22,43,52,.09); backdrop-filter: blur(14px);
+  }
+  .mobile-bottom-nav a {
+    display: flex; min-height: 52px; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; border-radius: 10px; color: #40545f; text-decoration: none; font-size: .7rem; font-weight: 800;
+  }
+  .mobile-bottom-nav a span:first-child { font-size: 1.15rem; line-height: 1.1; }
+  .mobile-bottom-nav a:active, .mobile-bottom-nav a:focus-visible { background: #e8f2f1; color: #105e5c; }
+}
+@media (max-width: 390px) {
+  .shell { width: calc(100% - 22px); }
+  .mobile-aqi-bar { margin-left: -11px; margin-right: -11px; padding-left: 11px; padding-right: 11px; gap: 7px; }
+  .mobile-aqi-label { font-size: .56rem; }
+  .stage-content { padding-left: 16px; padding-right: 16px; }
+  .air-metrics-grid, .weather-strip, .tiles { grid-template-columns: minmax(0, 1fr); }
+  .card-head { gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important; animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important; transition-duration: .01ms !important;
+  }
+}

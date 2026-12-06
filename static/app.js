@@ -209,6 +209,7 @@ function renderWeatherView() {
 // ── Current AQI card ────────────────────────────────────
 function renderCurrent(current) {
   liveCurrent = current;
+  updateGuidance();
   const color = aqiColor(current.aqi);
   setText('#aqi', current.aqi);
   setText('#category', current.category);
@@ -938,6 +939,8 @@ function renderPlannerCard(payload) {
   if (ring) ring.style.setProperty('--score', payload.outdoor_score);
   if (payload.best_window) {
     setText('#planner-best', `Best +${payload.best_window.horizon_hours}h · AQI ${payload.best_window.aqi}`);
+    setText('#mask-advice', `Best outdoor window: about ${payload.best_window.horizon_hours} hours from now (forecast AQI ${payload.best_window.aqi}). Check conditions again before leaving.`);
+    if (maskAdvice) maskAdvice.dataset.planner = 'true';
   }
   const list = document.querySelector('#planner-activities');
   if (list) {
@@ -1084,3 +1087,86 @@ if (exportCsvButton) {
     downloadInsightsFile('lahoresmog-forecast.csv', rows.join('\n'), 'text/csv');
   });
 }
+
+
+// ── Mobile-friendly personalised guidance ─────────────────
+const personaSelect = document.querySelector('#persona-select');
+const personaAdvice = document.querySelector('#persona-advice');
+const maskAdvice = document.querySelector('#mask-advice');
+
+function updateGuidance() {
+  if (!personaAdvice || !liveCurrent) return;
+  const aqi = Number(liveCurrent.aqi);
+  const persona = personaSelect ? personaSelect.value : 'general';
+  const category = categoryForAqi(aqi);
+  const base = adviceForAqi(aqi);
+  const guidance = {
+    general: base,
+    child: aqi > 100
+      ? 'For children, prefer indoor play and avoid strenuous outdoor activity while air quality is poor. Follow local health guidance.'
+      : 'Outdoor play is generally more suitable at this AQI; keep activity flexible and watch for symptoms.',
+    asthma: aqi > 50
+      ? 'If you have asthma or are sensitive to air pollution, reduce outdoor exertion, keep your prescribed reliever available, and follow your clinician’s action plan.'
+      : 'Air quality is comparatively better, but monitor symptoms and follow your personal asthma action plan.',
+    worker: aqi > 100
+      ? 'If outdoor work is unavoidable, reduce strenuous tasks where possible, take cleaner-air breaks, and use a well-fitting particulate respirator where appropriate.'
+      : 'Conditions are comparatively better; continue normal workplace exposure controls and monitor changes.',
+    exercise: aqi > 100
+      ? 'Move strenuous exercise indoors or postpone it. A lower-intensity indoor session is a safer choice while pollution is elevated.'
+      : 'Outdoor exercise may be more suitable; reduce intensity if you notice irritation or breathing symptoms.'
+  };
+  personaAdvice.textContent = `${category}: ${guidance[persona] || base}`;
+  if (maskAdvice && !maskAdvice.dataset.planner) {
+    maskAdvice.textContent = aqi > 100
+      ? 'Outdoor recommendation: limit time outside. If going out is necessary, a well-fitting N95/KN95-type particulate respirator can reduce particle exposure; cloth masks are not equivalent.'
+      : 'Outdoor recommendation: check the forecast before longer activity. A mask is not usually needed solely because of this AQI reading.';
+  }
+}
+if (personaSelect) personaSelect.addEventListener('change', updateGuidance);
+
+const shareButton = document.querySelector('#share-summary');
+if (shareButton) {
+  shareButton.addEventListener('click', async () => {
+    if (!liveCurrent) {
+      shareButton.textContent = 'Not ready';
+      return;
+    }
+    const summary = `Lahore air quality: AQI ${liveCurrent.aqi} (${liveCurrent.category}), PM2.5 ${liveCurrent.pm25} µg/m³. ${adviceForAqi(liveCurrent.aqi)} Source: ${liveCurrent.source || 'Open-Meteo modelled estimate'}. Updated: ${liveCurrent.timestamp}.`;
+    try {
+      if (navigator.share) await navigator.share({ title: 'LahoreSmog air quality', text: summary });
+      else if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(summary);
+      else {
+        const helper = document.createElement('textarea');
+        helper.value = summary;
+        helper.setAttribute('readonly', '');
+        helper.style.position = 'fixed';
+        helper.style.opacity = '0';
+        document.body.appendChild(helper);
+        helper.select();
+        document.execCommand('copy');
+        helper.remove();
+      }
+      shareButton.textContent = 'Shared';
+    } catch (_error) {
+      shareButton.textContent = 'Not shared';
+    }
+    window.setTimeout(() => { shareButton.textContent = 'Share'; }, 1800);
+  });
+}
+
+// Keep the compact sticky mobile reading in sync with the existing canonical AQI elements.
+const mobileAqiValue = document.querySelector('#mobile-aqi-value');
+const mobileAqiCategory = document.querySelector('#mobile-aqi-category');
+const currentObserverTarget = document.querySelector('#aqi');
+if (currentObserverTarget && typeof MutationObserver !== 'undefined') {
+  new MutationObserver(() => {
+    if (mobileAqiValue) mobileAqiValue.textContent = currentObserverTarget.textContent || '—';
+    const category = document.querySelector('#category');
+    if (mobileAqiCategory) mobileAqiCategory.textContent = category ? category.textContent : 'Loading';
+  }).observe(currentObserverTarget, { childList: true, characterData: true, subtree: true });
+}
+if (mobileAqiValue) mobileAqiValue.textContent = currentObserverTarget?.textContent || '—';
+if (mobileAqiCategory) mobileAqiCategory.textContent = document.querySelector('#category')?.textContent || 'Loading';
+
+// Accessible keyboard focus and reduced-motion are handled in CSS; update guidance after first fetch.
+if (liveCurrent) updateGuidance();
